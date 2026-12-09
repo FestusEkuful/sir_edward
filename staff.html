@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders | Sir Edward's Staff</title>
+<meta name="theme-color" content="#0f0d0c">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/staff.css">
+</head>
+<!-- The staff page: new orders arrive here live, with a chime, and staff move them through
+     their stages. Not linked from the public site. Sign-in is with a staff account (README: "Staff"). -->
+<body class="staff">
+
+<header class="sbar">
+  <p class="sbar__brand"><span class="logo__name">Sir Edward's</span><span class="sbar__what">Orders</span></p>
+  <div class="sbar__find" data-signed-in hidden>
+    <label class="visually-hidden" for="s-find">Find an order</label>
+    <input id="s-find" type="search" placeholder="Find: order number, name or phone" autocomplete="off" data-find>
+  </div>
+  <div class="sbar__right" data-signed-in hidden>
+    <button class="sbtn" type="button" data-finished-open>Finished today <b data-finished-n></b></button>
+    <span class="live" data-live>Connecting…</span>
+    <button class="sbtn" type="button" data-sound aria-pressed="true">Sound on</button>
+    <span class="sbar__me" data-me></span>
+    <button class="sbtn sbtn--ghost" type="button" data-signout>Sign out</button>
+  </div>
+</header>
+
+<p class="setup" data-setup hidden>Online ordering isn't connected yet. Fill in <code>assets/js/config.js</code> and run <code>supabase/setup.sql</code> (see the README).</p>
+
+<section class="panel" data-login hidden aria-labelledby="login-h">
+  <form class="panel__box" data-login-form novalidate>
+    <h1 id="login-h">Staff sign in</h1>
+    <div class="field"><label for="s-email">Email</label><input id="s-email" name="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="s-pass">Password</label><input id="s-pass" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn btn--fill" type="submit">Sign in</button>
+    <p class="panel__error" data-login-error role="alert" hidden></p>
+  </form>
+</section>
+
+<section class="panel" data-start hidden aria-labelledby="start-h">
+  <div class="panel__box">
+    <h1 id="start-h">Ready for orders?</h1>
+    <p>Tap below to turn on the sound for new orders. Keep this page open; on a tablet, the screen will stay on.</p>
+    <button class="btn btn--fill" type="button" data-start-btn>Start taking orders</button>
+  </div>
+</section>
+
+<main class="board" data-board hidden>
+  <h1 class="visually-hidden">Orders</h1>
+  <div class="cols">
+    <section class="col col--new" data-col="new" aria-label="New orders"><h2>New <b data-n></b></h2><div class="col__list" data-list></div></section>
+    <section class="col" data-col="confirmed" aria-label="Confirmed"><h2>Confirmed <b data-n></b></h2><div class="col__list" data-list></div></section>
+    <section class="col" data-col="preparing" aria-label="Preparing"><h2>Preparing <b data-n></b></h2><div class="col__list" data-list></div></section>
+    <section class="col" data-col="ready" aria-label="Ready"><h2>Ready <b data-n></b></h2><div class="col__list" data-list></div></section>
+    <section class="col" data-col="out_for_delivery" aria-label="Out for delivery"><h2>Out for delivery <b data-n></b></h2><div class="col__list" data-list></div></section>
+  </div>
+  <p class="board__nomatch" data-nomatch hidden>No orders in progress match your search. Finished orders are under Finished today.</p>
+</main>
+
+<!-- one order in full: opened by tapping a card -->
+<dialog class="drawer" data-drawer aria-labelledby="d-title">
+  <div class="drawer__head">
+    <h2 id="d-title" data-d-title></h2>
+    <button class="close-btn" type="button" aria-label="Close" data-close>&times;</button>
+  </div>
+  <div class="drawer__body" data-d-body></div>
+</dialog>
+
+<!-- orders delivered, collected or cancelled today -->
+<dialog class="drawer" data-finished-dialog aria-labelledby="f-title">
+  <div class="drawer__head">
+    <h2 id="f-title">Finished today</h2>
+    <button class="close-btn" type="button" aria-label="Close" data-close>&times;</button>
+  </div>
+  <div class="drawer__body">
+    <ul class="finished__list" data-finished></ul>
+  </div>
+</dialog>
+
+<div class="toast" data-toast role="alert" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="assets/js/config.js" defer></script>
+<script src="assets/js/db.js" defer></script>
+<script src="assets/js/staff.js" defer></script>
+</body>
+</html>

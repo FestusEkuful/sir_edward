@@ -1,0 +1,162 @@
+{
+  "note": "Credits for the photographs on the site. They are free stand-ins from Wikimedia Commons: replace them with the restaurant's own photos.",
+  "photos": [
+    {
+      "file": "hero-rib-steak",
+      "files": [
+        "hero-rib-steak-1280.jpg",
+        "hero-rib-steak-960.jpg",
+        "hero-rib-steak.jpg"
+      ],
+      "description": "Grilled steak served on a plate with avocado and sauce",
+      "by": "Shixart1985",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Grilled_steak_served_on_a_plate_with_avocado_and_sauce.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "lasagne",
+      "files": [
+        "lasagne-500.jpg",
+        "lasagne-960.jpg"
+      ],
+      "description": "Baked pasta with meat sauce and cheese",
+      "by": "Geoffreyrabbit",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Baked_pasta_with_meat_sauce_and_cheese.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "roast-chicken",
+      "files": [
+        "roast-chicken-500.jpg",
+        "roast-chicken-960.jpg"
+      ],
+      "description": "Roasted Chicken Dinner Plate, Broccoli, Stuffing, Potatoes, Demi Glace",
+      "by": "Michael J. Bennett",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Roasted_Chicken_Dinner_Plate,_Broccoli,_Stuffing,_Potatoes,_Demi_Glace.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "chocolate-fudge-cake",
+      "files": [
+        "chocolate-fudge-cake-500.jpg",
+        "chocolate-fudge-cake-960.jpg"
+      ],
+      "description": "French chocolate cake",
+      "by": "Calle Eklund/ V-wolf",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:French_chocolate_cake.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "ribeye-steak",
+      "files": [
+        "ribeye-steak-500.jpg",
+        "ribeye-steak-960.jpg"
+      ],
+      "description": "Mmm... Grilled steak for the win - Flickr - jeffreyw",
+      "by": "jeffreyw",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Mmm..._Grilled_steak_for_the_win_-_Flickr_-_jeffreyw.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "beef-burger",
+      "files": [
+        "beef-burger-500.jpg",
+        "beef-burger-960.jpg"
+      ],
+      "description": "Cheeseburger maison",
+      "by": "Morgane vallée dit aerith",
+      "licence": "Public domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Cheeseburger_maison.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "dining-room",
+      "files": [
+        "dining-room-500.jpg",
+        "dining-room-960.jpg"
+      ],
+      "description": "The Workshop Kitchen, restaurant in Tamworth, 2023, 02",
+      "by": "Kgbo",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:The_Workshop_Kitchen,_restaurant_in_Tamworth,_2023,_02.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "seared-scallops",
+      "files": [
+        "seared-scallops-500.jpg",
+        "seared-scallops-960.jpg"
+      ],
+      "description": "Pan seared scallops with grilled asparagus fine dining appetizer",
+      "by": "Wiki.cullin",
+      "licence": "CC0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "page": "https://commons.wikimedia.org/wiki/File:Pan_seared_scallops_with_grilled_asparagus_fine_dining_appetizer.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "pan-seared-salmon",
+      "files": [
+        "pan-seared-salmon-500.jpg",
+        "pan-seared-salmon-960.jpg"
+      ],
+      "description": "Grilled salmon at French restaurant in Tokyo",
+      "by": "Syced",
+      "licence": "CC0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "page": "https://commons.wikimedia.org/wiki/File:Grilled_salmon_at_French_restaurant_in_Tokyo.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "truffle-risotto",
+      "files": [
+        "truffle-risotto-500.jpg",
+        "truffle-risotto-960.jpg"
+      ],
+      "description": "Risotto with truffles in Saudi Arabia",
+      "by": "Marifer Veloz",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Risotto_with_truffles_in_Saudi_Arabia.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "spaghetti-carbonara",
+      "files": [
+        "spaghetti-carbonara-500.jpg",
+        "spaghetti-carbonara-960.jpg"
+      ],
+      "description": "Espaguetis carbonara",
+      "by": "Javier Somoza",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Espaguetis_carbonara.jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "caprese-salad",
+      "files": [
+        "caprese-salad-500.jpg",
+        "caprese-salad-960.jpg"
+      ],
+      "description": "Insalata Caprese The Larder",
+      "by": "Takeaway",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Insalata_Caprese_The_Larder.jpg",
+      "source": "Wikimedia Commons"
+    }
+  ]
+}

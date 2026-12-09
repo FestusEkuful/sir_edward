@@ -1,0 +1,12 @@
+# Claude Code's tool files: not part of the website
+.claude/
+.taste-skill/
+
+# Windows and OneDrive clutter
+Thumbs.db
+desktop.ini
+*.tmp
+
+# never commit secrets (the site only needs the publishable key in assets/js/config.js)
+.env
+.env.*

@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu and Online Ordering | Sir Edward's Restaurant</title>
+<meta name="description" content="The Sir Edward's menu: scallops, pasta, steaks, burgers and desserts. Order online for delivery or collection.">
+<meta name="theme-color" content="#0f0d0c">
+<link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Great+Vibes&family=Lora:wght@500;600;700&family=Montserrat:wght@300;400;500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/menu.css">
+</head>
+<body class="page-menu">
+<a class="skip" href="#order">Skip to the menu</a>
+
+<!-- icons used across the page -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 16 16"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chef" viewBox="0 0 24 24"><path d="M7 17v3h10v-3M7 17c-2.8-.5-4-2.5-4-4.5A4 4 0 0 1 7.6 8.6 4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 4.4 3.6A4 4 0 0 1 21 12.5c0 2-1.2 4-4 4.5H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5l2.6.4 1.3 4-2 1.4a12 12 0 0 0 6.2 6.2l1.4-2 4 1.3.4 2.6c0 1.2-1 2.1-2.2 2.1C10.2 19.5 4.5 13.8 4.5 5.7c0-1.2.9-2.2 2.1-2.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-scooter" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 17h7M15 6h2l3 11M4 13h7l2 4M4 9h5v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fb" viewBox="0 0 24 24"><path d="M14 8h2.5V4.5H14c-2.5 0-4 1.6-4 4.2V11H7.5v3.5H10V21h3.5v-6.5H16l.5-3.5h-3V9c0-.6.4-1 1-1z" fill="currentColor"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.8" cy="7.2" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-pin-social" viewBox="0 0 24 24"><path d="M12.3 3C7.4 3 5 6.4 5 9.3c0 1.7.7 3.3 2.1 3.9.2.1.4 0 .5-.3l.2-.8c.1-.3 0-.4-.2-.6-.4-.5-.7-1.2-.7-2.1 0-2.7 2-5.1 5.3-5.1 2.9 0 4.4 1.8 4.4 4.1 0 3.1-1.4 5.7-3.4 5.7-1.1 0-2-.9-1.7-2.1.3-1.4 1-2.9 1-3.9 0-.9-.5-1.6-1.5-1.6-1.2 0-2.1 1.2-2.1 2.8 0 1 .3 1.7.3 1.7l-1.4 6c-.4 1.8-.1 3.9 0 4.1 0 .1.2.2.3.1.1-.2 1.6-2 2.1-3.8l.8-3.1c.4.8 1.6 1.4 2.8 1.4 3.7 0 6.2-3.4 6.2-7.9C19.9 6 16.9 3 12.3 3z" fill="currentColor"/></symbol>
+  <symbol id="i-sprig" viewBox="0 0 320 230"><defs><linearGradient id="leaf" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f79a4f"/><stop offset=".55" stop-color="#f47b20"/><stop offset="1" stop-color="#9c4a10"/></linearGradient></defs><path d="M10 205C90 150 180 70 300 18" fill="none" stroke="#a85a1c" stroke-width="2.4" stroke-linecap="round"/><path d="M0 0C11.9 -9 41.6 -9 59.5 0C41.6 9 11.9 9 0 0Z" transform="translate(34.3 187.8) rotate(-73.9)" fill="url(#leaf)"/><path d="M0 0C11.4 -9 39.9 -9 57 0C39.9 9 11.4 9 0 0Z" transform="translate(59.4 169.4) rotate(1.4)" fill="url(#leaf)"/><path d="M0 0C10.9 -9 38.1 -9 54.5 0C38.1 9 10.9 9 0 0Z" transform="translate(85.2 150.2) rotate(-74.6)" fill="url(#leaf)"/><path d="M0 0C10.4 -9 36.4 -9 52 0C36.4 9 10.4 9 0 0Z" transform="translate(112.1 130.4) rotate(1.9)" fill="url(#leaf)"/><path d="M0 0C9.9 -9 34.6 -9 49.5 0C34.6 9 9.9 9 0 0Z" transform="translate(140.0 110.4) rotate(-73.0)" fill="url(#leaf)"/><path d="M0 0C9.4 -9 32.9 -9 47 0C32.9 9 9.4 9 0 0Z" transform="translate(169.1 90.4) rotate(4.5)" fill="url(#leaf)"/><path d="M0 0C8.9 -9 31.1 -9 44.5 0C31.1 9 8.9 9 0 0Z" transform="translate(199.6 70.9) rotate(-69.6)" fill="url(#leaf)"/><path d="M0 0C8.4 -9 29.4 -9 42 0C29.4 9 8.4 9 0 0Z" transform="translate(231.4 52.1) rotate(8.8)" fill="url(#leaf)"/><path d="M0 0C7.9 -9 27.6 -9 39.5 0C27.6 9 7.9 9 0 0Z" transform="translate(264.9 34.4) rotate(-64.4)" fill="url(#leaf)"/><path d="M0 0C11 -8 40 -8 54 0C40 8 11 8 0 0Z" transform="translate(300 18) rotate(-20)" fill="url(#leaf)"/></symbol>
+</svg>
+
+<header class="header">
+  <div class="wrap header__bar">
+    <a class="logo" href="index.html" aria-label="Sir Edward's Restaurant, home">
+      <svg class="logo__hat" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chef"/></svg>
+      <span class="logo__name">Sir Edward's</span>
+      <span class="logo__sub">RESTAURANT</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="menu.html" aria-current="page">Menu</a>
+      <a href="track.html">Track Order</a>
+      <a href="index.html#about">About Us</a>
+      <a href="index.html#about">Gallery</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="header__actions">
+      <button class="btn btn--fill" type="button" data-order-now>Order now</button>
+      <button class="cart-btn" type="button" data-cart aria-label="Open your order"><svg aria-hidden="true"><use href="#i-bag"/></svg><b data-count></b></button>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="board" aria-labelledby="menu-h">
+    <div class="board__cloth" aria-hidden="true"></div>
+    <svg class="sprig sprig--tl" aria-hidden="true"><use href="#i-sprig"/></svg>
+    <svg class="sprig sprig--br" aria-hidden="true"><use href="#i-sprig"/></svg>
+    <div class="wrap">
+      <div class="board__head">
+        <span class="board__mono" aria-hidden="true">S<i>E</i></span>
+        <h1 id="menu-h"><span class="board__name">Sir Edward's</span><span class="board__sub">Restaurant</span><span class="board__word">Menu</span></h1>
+        <nav class="board__jump" aria-label="Menu sections"><a href="#order">Food</a><a href="#drinks">Drinks</a></nav>
+      </div>
+      <!-- prices are placeholders (the lasagne, rib-eye and burger match the homepage): replace them with the real ones -->
+      <ul class="mlist" id="order">
+      <li class="mdish" data-dish data-id="scallops" data-name="Seared Scallops" data-price="16.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/seared-scallops-500.jpg" srcset="assets/images/photos/seared-scallops-500.jpg 500w, assets/images/photos/seared-scallops-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="540" alt="Three seared scallops on grilled asparagus" loading="lazy" style="--pos: 38% 56%; --z: 2.7"></div></div>
+        <div class="mdish__text">
+          <h2>Seared Scallops</h2>
+          <p>Grilled asparagus, cauliflower purée, cracked black pepper</p>
+          <div class="mdish__buy"><span class="mdish__price">$16.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Seared Scallops to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="caprese" data-name="Caprese Salad" data-price="11.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/caprese-salad-500.jpg" srcset="assets/images/photos/caprese-salad-500.jpg 500w, assets/images/photos/caprese-salad-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="960" alt="Sliced tomatoes layered with mozzarella and basil leaves" loading="lazy" style="--pos: 52% 50%; --z: 1.15"></div></div>
+        <div class="mdish__text">
+          <h2>Caprese Salad</h2>
+          <p>Vine tomatoes, fresh mozzarella, basil, balsamic glaze</p>
+          <div class="mdish__buy"><span class="mdish__price">$11.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Caprese Salad to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="carbonara" data-name="Spaghetti Carbonara" data-price="15.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/spaghetti-carbonara-500.jpg" srcset="assets/images/photos/spaghetti-carbonara-500.jpg 500w, assets/images/photos/spaghetti-carbonara-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="640" alt="Spaghetti carbonara with pancetta and grated cheese on a black plate" loading="lazy" style="--pos: 70% 40%; --z: 1.45"></div></div>
+        <div class="mdish__text">
+          <h2>Spaghetti Carbonara</h2>
+          <p>Crispy pancetta, egg yolk, pecorino, black pepper</p>
+          <div class="mdish__buy"><span class="mdish__price">$15.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Spaghetti Carbonara to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="risotto" data-name="Truffle Risotto" data-price="19.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/truffle-risotto-500.jpg" srcset="assets/images/photos/truffle-risotto-500.jpg 500w, assets/images/photos/truffle-risotto-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="1280" alt="Creamy risotto topped with shaved black truffle" loading="lazy" style="--pos: 50% 42%; --z: 1.1"></div></div>
+        <div class="mdish__text">
+          <h2>Truffle Risotto</h2>
+          <p>Arborio rice, parmesan, shaved black truffle</p>
+          <div class="mdish__buy"><span class="mdish__price">$19.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Truffle Risotto to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="lasagne" data-name="Baked Beef Lasagne" data-price="14.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/lasagne-500.jpg" srcset="assets/images/photos/lasagne-500.jpg 500w, assets/images/photos/lasagne-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="720" alt="Beef lasagne baked under golden cheese" loading="lazy" style="--pos: 50% 45%; --z: 1.45"></div></div>
+        <div class="mdish__text">
+          <h2>Baked Beef Lasagne</h2>
+          <p>Slow-cooked beef ragù, béchamel, golden baked cheese</p>
+          <div class="mdish__buy"><span class="mdish__price">$14.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Baked Beef Lasagne to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="salmon" data-name="Pan-Seared Salmon" data-price="22.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/pan-seared-salmon-500.jpg" srcset="assets/images/photos/pan-seared-salmon-500.jpg 500w, assets/images/photos/pan-seared-salmon-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="723" alt="A crisp-skinned salmon fillet on a dark sauce with salad leaves" loading="lazy" style="--pos: 44% 60%; --z: 1.55"></div></div>
+        <div class="mdish__text">
+          <h2>Pan-Seared Salmon</h2>
+          <p>Crisp skin, red wine jus, garden leaves</p>
+          <div class="mdish__buy"><span class="mdish__price">$22.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Pan-Seared Salmon to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="ribeye" data-name="Grilled Rib-Eye Steak" data-price="24.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/ribeye-steak-500.jpg" srcset="assets/images/photos/ribeye-steak-500.jpg 500w, assets/images/photos/ribeye-steak-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="614" alt="Grilled rib-eye steak with roast potatoes, carrots and sprouts" loading="lazy" style="--pos: 50% 50%; --z: 1.25"></div></div>
+        <div class="mdish__text">
+          <h2>Grilled Rib-Eye Steak</h2>
+          <p>Roast potatoes, glazed carrots, buttered sprouts</p>
+          <div class="mdish__buy"><span class="mdish__price">$24.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Grilled Rib-Eye Steak to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="chicken" data-name="Roast Half Chicken" data-price="18.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/roast-chicken-500.jpg" srcset="assets/images/photos/roast-chicken-500.jpg 500w, assets/images/photos/roast-chicken-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="703" alt="Roast half chicken with broccoli, stuffing and gravy" loading="lazy" style="--pos: 46% 44%; --z: 1.6"></div></div>
+        <div class="mdish__text">
+          <h2>Roast Half Chicken</h2>
+          <p>Herb stuffing, tenderstem broccoli, rich gravy</p>
+          <div class="mdish__buy"><span class="mdish__price">$18.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Roast Half Chicken to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="burger" data-name="Classic Beef Burger" data-price="12.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/beef-burger-500.jpg" srcset="assets/images/photos/beef-burger-500.jpg 500w, assets/images/photos/beef-burger-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="720" alt="A cheeseburger with lettuce, tomato and onion" loading="lazy" style="--pos: 50% 40%; --z: 1.1"></div></div>
+        <div class="mdish__text">
+          <h2>Classic Beef Burger</h2>
+          <p>Cheddar, lettuce, tomato, red onion, house sauce</p>
+          <div class="mdish__buy"><span class="mdish__price">$12.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Classic Beef Burger to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      <li class="mdish" data-dish data-id="cake" data-name="Chocolate Fudge Cake" data-price="8.90">
+        <div class="plate"><div class="plate__food"><img src="assets/images/photos/chocolate-fudge-cake-500.jpg" srcset="assets/images/photos/chocolate-fudge-cake-500.jpg 500w, assets/images/photos/chocolate-fudge-cake-960.jpg 960w" sizes="(max-width: 420px) 90vw, (max-width: 640px) 55vw, 330px" width="960" height="612" alt="A slice of chocolate fudge cake with ice cream and chocolate sauce" loading="lazy" style="--pos: 42% 58%; --z: 1.7"></div></div>
+        <div class="mdish__text">
+          <h2>Chocolate Fudge Cake</h2>
+          <p>Vanilla ice cream, warm chocolate sauce</p>
+          <div class="mdish__buy"><span class="mdish__price">$8.90</span><span class="mdish__ctl" data-ctl><button class="add" type="button" aria-label="Add Chocolate Fudge Cake to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+        </div>
+      </li>
+      </ul>
+      <div class="drinks-block" id="drinks">
+        <h2 class="board__word">Drinks</h2>
+        <!-- prices are placeholders: replace them with the real ones -->
+        <div class="dgroups">
+        <div class="dgroup">
+          <h3>Cold drinks</h3>
+          <ul class="dlist">
+            <li class="drink" data-dish data-id="orange" data-name="Fresh Orange Juice" data-price="4.50">
+              <div><h4>Fresh Orange Juice</h4><p>Pressed to order</p></div>
+              <span class="drink__price">$4.50</span><span data-ctl><button class="add" type="button" aria-label="Add Fresh Orange Juice to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="lemonade" data-name="Homemade Lemonade" data-price="3.90">
+              <div><h4>Homemade Lemonade</h4><p>Lemon, fresh mint, a touch of honey</p></div>
+              <span class="drink__price">$3.90</span><span data-ctl><button class="add" type="button" aria-label="Add Homemade Lemonade to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="icedtea" data-name="Peach Iced Tea" data-price="3.50">
+              <div><h4>Peach Iced Tea</h4><p>Black tea, peach, lemon</p></div>
+              <span class="drink__price">$3.50</span><span data-ctl><button class="add" type="button" aria-label="Add Peach Iced Tea to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="shake" data-name="Milkshake" data-price="5.50">
+              <div><h4>Milkshake</h4><p>Vanilla, chocolate or strawberry</p></div>
+              <span class="drink__price">$5.50</span><span data-ctl><button class="add" type="button" aria-label="Add Milkshake to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="soda" data-name="Soft Drinks" data-price="2.90">
+              <div><h4>Soft Drinks</h4><p>Cola, lemon-lime or ginger ale</p></div>
+              <span class="drink__price">$2.90</span><span data-ctl><button class="add" type="button" aria-label="Add Soft Drinks to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="water" data-name="Still or Sparkling Water" data-price="3.00">
+              <div><h4>Still or Sparkling Water</h4><p>750 ml bottle</p></div>
+              <span class="drink__price">$3.00</span><span data-ctl><button class="add" type="button" aria-label="Add Still or Sparkling Water to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+          </ul>
+        </div>
+        <div class="dgroup">
+          <h3>Hot drinks</h3>
+          <ul class="dlist">
+            <li class="drink" data-dish data-id="espresso" data-name="Espresso" data-price="2.50">
+              <div><h4>Espresso</h4><p>Single or double shot</p></div>
+              <span class="drink__price">$2.50</span><span data-ctl><button class="add" type="button" aria-label="Add Espresso to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="cappuccino" data-name="Cappuccino" data-price="3.80">
+              <div><h4>Cappuccino</h4><p>Espresso, steamed milk, foam</p></div>
+              <span class="drink__price">$3.80</span><span data-ctl><button class="add" type="button" aria-label="Add Cappuccino to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="latte" data-name="Caffè Latte" data-price="3.80">
+              <div><h4>Caffè Latte</h4><p>Espresso and silky steamed milk</p></div>
+              <span class="drink__price">$3.80</span><span data-ctl><button class="add" type="button" aria-label="Add Caffè Latte to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="chocolate" data-name="Hot Chocolate" data-price="4.00">
+              <div><h4>Hot Chocolate</h4><p>Topped with whipped cream</p></div>
+              <span class="drink__price">$4.00</span><span data-ctl><button class="add" type="button" aria-label="Add Hot Chocolate to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+            <li class="drink" data-dish data-id="tea" data-name="Tea" data-price="2.80">
+              <div><h4>Tea</h4><p>English breakfast, green or mint</p></div>
+              <span class="drink__price">$2.80</span><span data-ctl><button class="add" type="button" aria-label="Add Tea to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+            </li>
+          </ul>
+        </div>
+        <div class="dgroup">
+          <h3>Wine & beer</h3>
+          <p class="dgroup__note">Served in the restaurant only</p>
+          <ul class="dlist">
+            <li class="drink">
+              <div><h4>House Red</h4><p>Glass, smooth and fruity</p></div>
+              <span class="drink__price">$7.50</span>
+            </li>
+            <li class="drink">
+              <div><h4>House White</h4><p>Glass, crisp and dry</p></div>
+              <span class="drink__price">$7.50</span>
+            </li>
+            <li class="drink">
+              <div><h4>Prosecco</h4><p>Glass of Italian sparkling wine</p></div>
+              <span class="drink__price">$8.50</span>
+            </li>
+            <li class="drink">
+              <div><h4>Draught Lager</h4><p>Pint, served ice cold</p></div>
+              <span class="drink__price">$6.00</span>
+            </li>
+            <li class="drink">
+              <div><h4>Craft Pale Ale</h4><p>Bottle, citrusy and light</p></div>
+              <span class="drink__price">$6.50</span>
+            </li>
+          </ul>
+        </div>
+        </div>
+      </div>
+      <div class="board__foot"><p>Good food, good mood<br>made fresh at Sir Edward's</p></div>
+    </div>
+  </section>
+
+  <section class="info" id="contact" aria-label="Contact and opening hours">
+    <div class="wrap">
+      <!-- placeholder contact details: replace with the restaurant's real address, hours and phone numbers -->
+      <div class="info__bar">
+        <div class="info__item">
+          <span class="info__icon" aria-hidden="true"><svg><use href="#i-pin"/></svg></span>
+          <div><h3>Our location</h3><address>123 Main Street,<br>Your City</address></div>
+        </div>
+        <div class="info__item">
+          <span class="info__icon" aria-hidden="true"><svg><use href="#i-clock"/></svg></span>
+          <div><h3>Opening hours</h3><p>Mon – Sun<br>10:00 AM – 11:00 PM</p></div>
+        </div>
+        <div class="info__item">
+          <span class="info__icon" aria-hidden="true"><svg><use href="#i-phone"/></svg></span>
+          <div><h3>Call us</h3><p><a href="tel:+12345678900">+1 234 567 8900</a><br><a href="tel:+12345678901">+1 234 567 8901</a></p></div>
+        </div>
+        <div class="info__item">
+          <span class="info__icon" aria-hidden="true"><svg><use href="#i-scooter"/></svg></span>
+          <div><h3>Fast delivery</h3><p>Delicious food<br>delivered fast to you.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__bar">
+    <span>&copy; 2026 Sir Edward's Restaurant. All Rights Reserved.</span>
+    <!-- social links: replace # with the restaurant's real profiles -->
+    <div class="socials">
+      <a href="#" aria-label="Facebook"><svg aria-hidden="true"><use href="#i-fb"/></svg></a>
+      <a href="#" aria-label="Instagram"><svg aria-hidden="true"><use href="#i-ig"/></svg></a>
+      <a href="#" aria-label="Pinterest"><svg aria-hidden="true"><use href="#i-pin-social"/></svg></a>
+    </div>
+  </div>
+</footer>
+
+<button class="orderbar" type="button" data-cart hidden><span>View your order</span><span data-bar></span></button>
+
+<!-- the order: filled from the dishes added above; saved in the browser until it is sent -->
+<dialog class="cart" id="cart" aria-labelledby="cart-h">
+  <div class="cart__head">
+    <div><p class="eyebrow eyebrow--left">Order online</p><h2 id="cart-h">Your order</h2></div>
+    <button class="close-btn" type="button" aria-label="Close your order" data-close>&times;</button>
+  </div>
+  <div class="cart__body">
+    <p class="cart__empty" data-empty>Your order is empty. Add dishes from the menu with the + buttons.</p>
+    <div data-filled hidden>
+      <ul class="cart__list" data-lines></ul>
+      <fieldset>
+        <legend>Delivery or collection</legend>
+        <div class="seg">
+          <label><input type="radio" name="how" value="delivery" checked><span>Delivery</span></label>
+          <label><input type="radio" name="how" value="collection"><span>Collection</span></label>
+        </div>
+      </fieldset>
+      <!-- placeholder delivery fee: set the restaurant's real one in assets/js/order.js -->
+      <dl class="totals">
+        <dt>Subtotal</dt><dd data-sub></dd>
+        <dt>Delivery</dt><dd data-fee></dd>
+        <dt class="grand">Total</dt><dd class="grand" data-total></dd>
+      </dl>
+      <!-- orders go to the ordering database set in assets/js/config.js (see README: "Online ordering") -->
+      <form data-checkout novalidate>
+        <div class="field"><label for="o-name">Name</label><input id="o-name" name="name" type="text" autocomplete="name" required></div>
+        <div class="field"><label for="o-phone">Phone</label><input id="o-phone" name="phone" type="tel" autocomplete="tel" required></div>
+        <div class="field" data-address>
+          <label for="o-address">Delivery address</label>
+          <input id="o-address" name="address" type="text" autocomplete="street-address" required aria-describedby="o-loc-status">
+          <!-- shown only where the browser can share a location (the site must be on https) -->
+          <button class="locate" type="button" data-locate hidden><svg aria-hidden="true"><use href="#i-pin"/></svg><span>Use my current location</span></button>
+          <p class="locate__status" id="o-loc-status" data-loc-status role="status" hidden></p>
+        </div>
+        <div class="field"><label for="o-time">Time</label><input id="o-time" name="time" type="time" min="10:00" max="22:30" step="900"><small>Leave empty for as soon as possible.</small></div>
+        <div class="field"><label for="o-notes">Notes for the kitchen</label><textarea id="o-notes" name="notes" placeholder="Allergies, no onions, extra sauce"></textarea></div>
+        <button class="btn btn--fill" type="submit">Place order <span data-total></span></button>
+        <p class="cart__note">We'll call you to confirm your order and payment.</p>
+        <p class="cart__sent" data-sent hidden role="status"></p>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="assets/js/config.js" defer></script>
+<script src="assets/js/db.js" defer></script>
+<script src="assets/js/main.js" defer></script>
+<script src="assets/js/order.js" defer></script>
+</body>
+</html>
