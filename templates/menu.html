@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static l10n %}
 {# The menu page: dishes and drinks from the menu in the database, and online ordering (assets/js/order.js). #}
 {% block title %}Menu and Online Ordering | Sir Edward's Restaurant{% endblock %}
 {% block description %}The Sir Edward's menu: scallops, pasta, steaks, burgers and desserts. Order online for delivery or collection.{% endblock %}
@@ -77,7 +77,7 @@
 <button class="orderbar" type="button" data-cart hidden><span>View your order</span><span data-bar></span></button>
 
 <!-- the order: filled from the dishes added above; saved in the browser until it is sent -->
-<dialog class="cart" id="cart" aria-labelledby="cart-h">
+<dialog class="cart" id="cart" aria-labelledby="cart-h" data-delivery-fee="{{ delivery_fee|unlocalize }}">
   <div class="cart__head">
     <div><p class="eyebrow eyebrow--left">Order online</p><h2 id="cart-h">Your order</h2></div>
     <button class="close-btn" type="button" aria-label="Close your order" data-close>&times;</button>
@@ -93,13 +93,13 @@
           <label><input type="radio" name="how" value="collection"><span>Collection</span></label>
         </div>
       </fieldset>
-      <!-- placeholder delivery fee: set the restaurant's real one in assets/js/order.js -->
+      <!-- the delivery fee is set in the admin: Orders > Shop settings -->
       <dl class="totals">
         <dt>Subtotal</dt><dd data-sub></dd>
         <dt>Delivery</dt><dd data-fee></dd>
         <dt class="grand">Total</dt><dd class="grand" data-total></dd>
       </dl>
-      <!-- orders go to the ordering database set in assets/js/config.js (see README: "Online ordering") -->
+      <!-- orders go to POST /api/orders/ (orders/views.py), which checks them and works out the prices -->
       <form data-checkout novalidate>
         <div class="field"><label for="o-name">Name</label><input id="o-name" name="name" type="text" autocomplete="name" required></div>
         <div class="field"><label for="o-phone">Phone</label><input id="o-phone" name="phone" type="tel" autocomplete="tel" required></div>
@@ -123,9 +123,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="{% static 'js/config.js' %}" defer></script>
-<script src="{% static 'js/db.js' %}" defer></script>
 <script src="{% static 'js/main.js' %}" defer></script>
 <script src="{% static 'js/order.js' %}" defer></script>
 {% endblock %}

@@ -1,8 +1,8 @@
 /* Sir Edward's: the customer's tracking page (/track/, templates/track.html).
    An order opens from its private link (/track/?o=<token>), from this browser's last order,
    or from the form: order number plus the phone number it was placed with (both must match).
-   Once open, the page asks the database for the order every 15 seconds until it is
-   delivered, collected or cancelled. */
+   Once open, the page asks the site for the order (GET /api/orders/<token>/) every 15 seconds
+   until it is delivered, collected or cancelled. */
 (function () {
   var POLL_MS = 15000;
   var LAST = 'siredwards-last-order';
@@ -13,6 +13,24 @@
   var isToken = function (t) { return !!t && /^[0-9a-f-]{36}$/i.test(t); };
   var calm = !Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var EASE = 'cubic-bezier(.22, 1, .36, 1)';
+
+  // the orders API (orders/views.py): resolves with the JSON body, or null for 404 (no such order);
+  // rejects when the site can't be reached or answers with another error
+  function api(url, body) {
+    var opts = { headers: { Accept: 'application/json' } };
+    if (body) {
+      var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);  // Django's CSRF token, set by this page
+      opts.method = 'POST';
+      opts.headers['Content-Type'] = 'application/json';
+      opts.headers['X-CSRFToken'] = m ? decodeURIComponent(m[1]) : '';
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(url, opts).then(function (res) {
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('http_' + res.status);
+      return res.json();
+    });
+  }
 
   function show(which) {
     $('[data-loading]').hidden = which !== 'loading';
@@ -39,13 +57,11 @@
     var number = form.number.value.replace(/[^0-9]/g, ''), phone = form.phone.value.trim();
     if (!number) { form.number.focus(); lookupError('Enter your order number. It\'s the number after the # sign, like 1042.'); return; }
     if (phone.replace(/[^0-9]/g, '').length < 7) { form.phone.focus(); lookupError('Enter the phone number you ordered with.'); return; }
-    if (!window.sirDb) { lookupError('We can\'t reach our ordering system right now. Please try again in a minute.'); return; }
     formBtn.disabled = true; formBtn.textContent = 'Looking…';
-    window.sirDb.rpc('find_order', { p_number: Number(number), p_phone: phone }).then(function (res) {
+    api('/api/orders/find/', { number: Number(number), phone: phone }).then(function (found) {
       formBtn.disabled = false; formBtn.textContent = 'Track order';
-      if (res.error) throw res.error;
-      if (!res.data) { lookupError('We couldn\'t find an order with that number and phone number in the last 7 days. Check both and try again, or call us.'); return; }
-      open(res.data);
+      if (!found) { lookupError('We couldn\'t find an order with that number and phone number in the last 7 days. Check both and try again, or call us.'); return; }
+      open(found.token);
     }).catch(function () {
       formBtn.disabled = false; formBtn.textContent = 'Track order';
       lookupError('We can\'t reach our ordering system right now. Please try again in a minute.');
@@ -140,11 +156,10 @@
   function load() {
     clearTimeout(timer);
     var asked = token;
-    window.sirDb.rpc('get_order', { p_token: asked }).then(function (res) {
+    api('/api/orders/' + encodeURIComponent(asked) + '/').then(function (o) {
       if (asked !== token) return;  // switched to another order meanwhile
-      if (res.error) throw res.error;
-      if (!res.data) { lookup('That tracking link didn\'t work. Find your order with its number and phone number instead.'); return; }
-      draw(res.data);
+      if (!o) { lookup('That tracking link didn\'t work. Find your order with its number and phone number instead.'); return; }
+      draw(o);
       if (!done) timer = setTimeout(load, POLL_MS);
     }).catch(function () {
       if (asked !== token) return;
@@ -170,12 +185,6 @@
   var fromLink = new URLSearchParams(location.search).get('o');
   var saved = null;
   try { saved = localStorage.getItem(LAST); } catch (e) {}
-  if (!window.sirDb) {
-    // the lookup form explains the problem when it is used
-    if (fromLink || saved) $('[data-loading] h1').textContent = 'We can\'t reach our ordering system right now. Please refresh the page in a minute.';
-    else lookup('');
-    return;
-  }
   if (isToken(fromLink)) open(fromLink);
   else if (fromLink) lookup('That tracking link didn\'t work. Find your order with its number and phone number instead.');
   else if (isToken(saved)) open(saved);

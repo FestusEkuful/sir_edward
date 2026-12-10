@@ -1,6 +1,6 @@
 # Sir Edward's Restaurant website
 
-A Django site. The menu (dishes, drinks, prices, photos) is edited in the admin panel at `/admin/`, and the homepage and menu page are built from it. Online ordering, order tracking and the staff page still use a Supabase database from the browser; they move to Django in the next phases (see "Moving to Django" below).
+A Django site. The menu (dishes, drinks, prices, photos) is edited in the admin panel at `/admin/`, and the homepage and menu page are built from it. Customers order online and follow their order; staff see and move orders in the admin until the staff board moves to Django in phase 3 (see "Moving to Django" below).
 
 ## Running it on your computer
 
@@ -28,13 +28,9 @@ Sign in at `/admin/` and open **Menu items**.
 - **Categories:** food categories (Starters, Mains…) set the order dishes appear in; drinks categories become the groups under "Drinks". Untick **Can be ordered online** for things served in the restaurant only (like Wine & beer): they show their price but have no + button.
 - **Order:** lower **Position** numbers come first, for categories and for items within a category.
 
-### Until orders move to Django
+The prices customers are charged come from here: change a price and the next order uses it. Orders already placed keep the prices they were placed at.
 
-The prices customers are **charged** are still worked out by Supabase, from its `menu_items` table. So for now:
-
-- A **price change** in the admin must also be made in Supabase (**Table Editor → menu_items**), or the order total won't match the menu.
-- A **new item** must also be added to Supabase's `menu_items`, with its **slug** (shown in the admin) as the `id`, or ordering it fails.
-- The delivery fee is `delivery_fee` in Supabase's `shop_settings`; `DELIVERY_FEE` in `assets/js/order.js` only sets what the order panel shows.
+**Delivery fee:** **Orders → Shop settings**.
 
 ## Folder structure
 
@@ -51,6 +47,12 @@ sir_edward's_restaurant/
 │   ├── migrations/         Database changes, made with `makemigrations`
 │   ├── management/commands/load_menu.py   The starting menu
 │   └── static/menu/        The admin's photo preview
+├── orders/                 The orders app
+│   ├── models.py           Order, OrderItem, OrderEvent (each change of stage), ShopSettings (delivery fee)
+│   ├── services.py         The rules for placing, finding and moving orders
+│   ├── views.py, urls.py   The tracking page and the JSON API
+│   ├── admin.py            Orders and shop settings in the admin
+│   └── tests.py
 ├── templates/              The pages
 │   ├── base.html           Shared by the public pages: head, header, footer
 │   ├── partials/           icons.html, info.html (contact bar), order_control.html (the + button)
@@ -58,52 +60,44 @@ sir_edward's_restaurant/
 │   └── staff.html          The staff page (its own layout; not linked from the site)
 ├── assets/                 CSS, JavaScript and images, served at /assets/
 │   ├── css/                base.css (every page), home.css, menu.css, track.css, staff.css
-│   ├── js/                 main.js (every page), order.js, track.js, staff.js, config.js and db.js (Supabase)
+│   ├── js/                 main.js (every page), order.js, track.js, staff.js (+ config.js, db.js: Supabase, until phase 3)
 │   └── images/             favicon.svg, photos/ (the stand-in photos and credits.json)
 ├── media/                  Photos uploaded in the admin (not in git)
-└── supabase/setup.sql      The ordering database, until orders move to Django
+└── supabase/setup.sql      The old Supabase database, still read by the staff page until phase 3
 ```
 
 Pages and addresses: `/` homepage, `/menu/`, `/track/`, `/staff/`, `/credits/`, `/admin/`.
 
-## Online ordering (Supabase, for now)
+## Online ordering
 
-Customers order on the menu page and follow their order on `/track/`. **Track Order** in the menu bar opens their latest order on the phone or computer they ordered from; anywhere else, they enter the order number and the phone number they ordered with (both must match; orders from the last 7 days). Staff see new orders on `/staff/` as they arrive, with a chime that repeats until someone confirms the order, and move each order through its stages:
+Customers order on the menu page and follow their order on `/track/`. **Track Order** in the menu bar opens their latest order on the phone or computer they ordered from; anywhere else, they enter the order number and the phone number they ordered with (both must match; orders from the last 7 days). The number alone isn't enough, because order numbers run in sequence and anyone could guess one. The tracking page checks for changes every 15 seconds.
 
-New → Confirmed → Preparing → Ready → Out for delivery (delivery only) → Delivered or Collected. Any order can be cancelled; cancelled and finished orders can be restored or reopened from "Finished today".
+Orders go through these stages: New → Confirmed → Preparing → Ready → Out for delivery (delivery only) → Delivered or Collected, or Cancelled.
 
-Supabase works out every price and total itself, so a customer can't change what they pay. Customers can only place orders and see their own. Only staff can see or change orders, and every stage change is logged with the staff member's name.
+How it works:
 
-### Setting it up
+- `orders/services.py` holds the rules. Prices and the delivery fee come from the database, never from the browser, so a customer can't change what they pay. Sold-out items and things served in the restaurant only can't be ordered. A delivery needs an address, or a shared location accurate to 100 m. One phone number can place 3 orders in 10 minutes.
+- `orders/views.py` is the JSON API the page scripts call: `POST /api/orders/` places an order, `GET /api/orders/<token>/` shows one to its customer (without the phone number or exact location), `POST /api/orders/find/` finds one by number and phone. POSTs need Django's CSRF token, which the menu and tracking pages set.
+- Order numbers start at 1001.
 
-1. **Run the database setup.** In Supabase, open **SQL Editor → New query**, paste the whole of `supabase/setup.sql`, and press **Run**. It's safe to run again.
-2. **Connect the site.** The project URL and publishable key are in `assets/js/config.js`. Never put the secret key, the service_role key or the database password there: everyone who visits the site can read it.
-3. **Stop strangers creating accounts.** In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**.
+### Handling orders (until the staff board moves over)
 
-Location sharing ("Use my current location") and the staff page's screen-stays-on both need the site on `https://`.
+In the admin, open **Orders**. Filter by status, search by order number, name or phone, and open an order for its dishes, the customer's details, a Google Maps link to a shared location, and its history. To move orders along, tick them and choose **Move to Confirmed** (or another stage) from **Action**. Each move is logged with your name. Orders can't be edited, so the prices stay as charged.
 
-### Staff accounts (Supabase)
-
-- **Add someone:** in Supabase, **Authentication → Users → Add user → Create new user** with their email and a password, ticking **Auto Confirm User**. Then in the SQL Editor run:
-
-  ```sql
-  insert into public.staff (user_id, name) select id, 'Ama' from auth.users where email = 'ama@example.com';
-  ```
-- **Remove someone:** `update public.staff set active = false where name = 'Ama';`
-- **Using the staff page:** open `/staff/` on the kitchen tablet or PC, sign in, and tap **Start taking orders** (browsers only allow sound after a tap). Keep the page open.
+The staff page at `/staff/` still reads the old Supabase database, so it no longer shows new orders. It moves to Django in phase 3, with its live board and chime.
 
 ## Moving to Django
 
 1. **Menu and admin panel.** Done.
-2. **Orders:** placing, tracking and finding orders move into Django; prices are then charged from the admin's menu, and the Supabase steps above go away.
-3. **Staff and roles:** front of house, kitchen, driver and manager accounts in Django, each allowed only their own order changes; the staff page moves over.
+2. **Orders:** placing, tracking and finding orders, and the delivery fee. Done.
+3. **Staff and roles:** front of house, kitchen, driver and manager accounts in Django, each allowed only their own order changes; the staff page moves over, and Supabase (`supabase/`, `assets/js/config.js`, `assets/js/db.js`) is removed.
 4. **Going live:** hosting, a Postgres database, and storage for uploaded photos.
 
 ## Before going live
 
 These are placeholders to replace with real details:
 
-- **Prices and dishes:** in the admin (and in Supabase until phase 2).
+- **Prices, dishes and the delivery fee ($3.50 for now):** in the admin.
 - **Contact details:** the address, opening hours and phone numbers in `templates/partials/info.html`, and the phone number in `templates/track.html`.
 - **The "10+ Years of Experience" badge** in `templates/home.html`.
 - **Social links:** the Facebook, Instagram and Pinterest icons in `templates/base.html` link to `#`.

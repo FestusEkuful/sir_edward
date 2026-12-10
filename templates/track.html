@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{# A customer's order: its stages and what they ordered (assets/js/track.js reads it from Supabase for now). #}
+{# A customer's order: its stages and what they ordered (assets/js/track.js reads it from /api/orders/). #}
 {% block title %}Your Order | Sir Edward's Restaurant{% endblock %}
 {% block description %}Follow your Sir Edward's order from the kitchen to your door.{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
@@ -55,9 +55,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="{% static 'js/config.js' %}" defer></script>
-<script src="{% static 'js/db.js' %}" defer></script>
 <script src="{% static 'js/main.js' %}" defer></script>
 <script src="{% static 'js/track.js' %}" defer></script>
 {% endblock %}

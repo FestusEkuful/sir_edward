@@ -1,9 +1,8 @@
 /* Sir Edward's: online ordering on the menu page.
    The order is kept in this browser (localStorage) until it is placed. Placing it sends it
-   to the ordering database (see supabase/setup.sql and assets/js/config.js), where it shows
-   up on the staff page, and takes the guest to their tracking page (/track/). */
+   to the site (POST /api/orders/, orders/views.py), which works out the prices again from the
+   menu, and takes the guest to their tracking page (/track/). */
 (function () {
-  var DELIVERY_FEE = 3.5; // shown in the order panel; the fee charged is delivery_fee in the database's shop_settings
   var KEY = 'siredwards-order';
 
   var dishes = {};
@@ -16,6 +15,8 @@
   Object.keys(order).forEach(function (id) { if (!dishes[id] || !(order[id] > 0)) delete order[id]; });
 
   var cart = document.getElementById('cart');
+  // the delivery fee set in the admin (Orders > Shop settings), written into the page
+  var DELIVERY_FEE = parseFloat(cart.dataset.deliveryFee) || 0;
   var $ = function (sel) { return cart.querySelector(sel); };
   var money = function (n) { return '$' + n.toFixed(2); };
   var how = function () { return cart.querySelector('input[name="how"]:checked').value; };
@@ -182,8 +183,8 @@
     });
   });
 
-  // send the order to the kitchen (the database in supabase/setup.sql works out the prices
-  // again, so the total on the tracking page is the one that counts), then go to its tracking page
+  // send the order to the kitchen (the site works out the prices again from the menu, so the
+  // total on the tracking page is the one that counts), then go to its tracking page
   var form = cart.querySelector('[data-checkout]');
   var submit = form.querySelector('button[type="submit"]');
   var sent = cart.querySelector('[data-sent]');
@@ -198,16 +199,16 @@
   };
   function problem(html) { sent.innerHTML = html; sent.hidden = false; sent.classList.add('is-error'); }
 
+  // Django turns away a POST without the CSRF token from its cookie (set by the menu page)
+  function csrfToken() {
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var bad = Array.prototype.filter.call(form.querySelectorAll('input[required]'), function (i) { return !i.value.trim(); });
     if (bad.length) { bad[0].focus(); bad[0].reportValidity && bad[0].reportValidity(); return; }
-    if (!window.sirDb) {
-      problem(window.sirDbState === 'unconfigured'
-        ? 'Online ordering isn\'t switched on yet. Please' + callUs + ' to order.'
-        : 'We can\'t reach our ordering system right now. Please check your connection and try again, or' + callUs + '.');
-      return;
-    }
     var f = form.elements, del = how() === 'delivery';
     var payload = {
       items: Object.keys(order).map(function (id) { return { id: id, qty: order[id] }; }),
@@ -224,11 +225,20 @@
     var label = submit.innerHTML;
     submit.disabled = true; submit.textContent = 'Placing your order…';
     sent.hidden = true; sent.classList.remove('is-error');
-    window.sirDb.rpc('place_order', { p: payload }).then(function (res) {
-      if (res.error || !res.data || !res.data.token) throw res.error || new Error('no_token');
+    fetch('/api/orders/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      // 201 {number, token}, or 400 {error: 'missing_name'} and the like
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (!res.ok || !body.token) throw new Error(body.error || 'http_' + res.status);
+        return body;
+      });
+    }).then(function (placed) {
       order = {}; save();
-      try { localStorage.setItem('siredwards-last-order', res.data.token); } catch (err) {}
-      window.location.href = '/track/?o=' + encodeURIComponent(res.data.token);
+      try { localStorage.setItem('siredwards-last-order', placed.token); } catch (err) {}
+      window.location.href = '/track/?o=' + encodeURIComponent(placed.token);
     }).catch(function (err) {
       submit.disabled = false; submit.innerHTML = label; render();
       problem(problems[err && err.message] || 'We couldn\'t place your order. Please try again, or' + callUs + '.');
