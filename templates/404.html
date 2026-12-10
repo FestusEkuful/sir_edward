@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# Shown for any address that doesn't exist, when debug mode is off (the live site). #}
+{% block title %}Page not found | Sir Edward's Restaurant{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block main %}
+<main class="textpage" id="main">
+  <div class="wrap">
+    <p class="eyebrow eyebrow--left">Not found</p>
+    <h1>We couldn't find that page</h1>
+    <p>The link may be old, or the address may have a typo. The menu and online ordering are a tap away.</p>
+    <p><a class="btn btn--fill" href="{% url 'menu' %}">See the menu</a></p>
+    <p><a href="{% url 'home' %}">Or go to the homepage</a></p>
+  </div>
+</main>
+{% endblock %}

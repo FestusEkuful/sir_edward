@@ -38,7 +38,8 @@ The prices customers are charged come from here: change a price and the next ord
 sir_edward's_restaurant/
 ├── manage.py               Django's command-line tool
 ├── pyproject.toml, uv.lock The Python packages the site needs
-├── siredwards/             The project: settings.py (configuration), urls.py (the site's addresses)
+├── siredwards/             The project: settings.py (configuration), urls.py (the site's addresses),
+│                           proxy.py (visitors' IP addresses behind the host's proxy)
 ├── menu/                   The menu app
 │   ├── models.py           Category and MenuItem: what the admin edits
 │   ├── admin.py            How the admin panel shows them
@@ -62,8 +63,9 @@ sir_edward's_restaurant/
 │   ├── base.html           Shared by the public pages: head, header, footer
 │   ├── partials/           icons.html, info.html (contact bar), order_control.html (the + button)
 │   ├── home.html, menu.html, track.html, credits.html
+│   ├── 404.html, 500.html  The "not found" and "something went wrong" pages (live site only)
 │   ├── staff.html          The order board (its own layout; not linked from the site)
-│   └── staff/login.html    Staff sign-in
+│   └── staff/              panel.html (frame), login.html (sign-in), locked.html (too many tries)
 ├── assets/                 CSS, JavaScript and images, served at /assets/
 │   ├── css/                base.css (every page), home.css, menu.css, track.css, staff.css
 │   ├── js/                 main.js (every page), order.js, track.js, staff.js (the board)
@@ -111,7 +113,42 @@ Orders are also in the admin under **Orders**, to search past orders and see the
 1. **Menu and admin panel.** Done.
 2. **Orders:** placing, tracking and finding orders, and the delivery fee. Done.
 3. **Staff and roles:** staff accounts and roles, and the order board in Django. Supabase is gone. Done.
-4. **Going live:** hosting, a Postgres database, storage for uploaded photos, and a limit on wrong passwords at sign-in (for example django-axes).
+4. **Going live:** the site is ready for a host (see "Going live" below): Postgres, photo storage, HTTPS, a limit on wrong passwords. Choosing the host and putting it there is next.
+
+## Going live
+
+The same code runs on your computer and on the live server; environment variables (set on the host's settings page, never in git) tell it which. Without `DJANGO_SECRET_KEY` it's in development mode; with it, it's live: debug off, HTTPS only, and it won't start without a Postgres database.
+
+| Variable | What to put |
+|---|---|
+| `DJANGO_SECRET_KEY` | A long random string. Make one with `uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`. Keep it secret: anyone with it could sign in as anyone. |
+| `DJANGO_ALLOWED_HOSTS` | The site's domain names: `siredwards.com,www.siredwards.com` (plus the host's own address, like `sir-edwards.onrender.com`). |
+| `DATABASE_URL` | The Postgres database's address, which the host gives you when you create one. |
+| `DJANGO_PROXY_COUNT` | `1` on Render, Railway, Fly.io and similar hosts. |
+| `DJANGO_TIME_ZONE` | The restaurant's, e.g. `Africa/Accra`. |
+| `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT_URL`, `S3_PUBLIC_DOMAIN` | Where uploaded photos are kept: a bucket at Cloudflare R2 (free up to 10 GB), AWS S3 or similar. Or, on a host with a disk that's kept between deploys, `DJANGO_MEDIA_ROOT` set to a folder on it. |
+
+The full list, with notes, is at the top of `siredwards/settings.py`.
+
+Each deploy runs:
+
+```sh
+uv sync --frozen                                   # install the exact packages in uv.lock
+uv run python manage.py collectstatic --noinput    # gather CSS/JS/images, with fingerprinted names
+uv run python manage.py migrate                    # update the database (and create the staff roles)
+uv run gunicorn siredwards.wsgi                    # start the site (the host says which port)
+```
+
+Then, once: `uv run python manage.py createsuperuser` on the host's shell, for your own account, and `load_menu` if you want the starting menu.
+
+Check the settings with `uv run python manage.py check --deploy` (with the live variables set).
+
+What the live setup does:
+
+- **Files:** WhiteNoise serves the site's CSS, JavaScript and images. `collectstatic` puts a fingerprint in each file name (`base.945f61eebd15.css`), so browsers keep them for a year, and a changed file gets a new name and is fetched at once.
+- **HTTPS:** plain `http://` addresses redirect to `https://`, sign-in cookies are only sent over HTTPS, and browsers are told to always use HTTPS for the site (HSTS).
+- **Wrong passwords:** after 5 wrong passwords for one username from one place, that username is locked there for 15 minutes, on the staff and admin sign-in pages. A manager unlocks someone sooner in the admin: **Axes → Access attempts**, delete their row. (Or, on the host's shell, `uv run python manage.py axes_reset`.)
+- **Errors:** visitors see a friendly page (`templates/404.html`, `templates/500.html`), and the error details go to the host's logs.
 
 ## Before going live
 
@@ -123,4 +160,4 @@ These are placeholders to replace with real details:
 - **Social links:** the Facebook, Instagram and Pinterest icons in `templates/base.html` link to `#`.
 - **Photos:** free stand-ins from Wikimedia Commons. Some licences (CC BY, CC BY-SA) require credit, so either link to `/credits/` from the site or replace them with your own photos in the admin.
 - **Gallery:** the Gallery link points to the About section until a gallery exists.
-- **Settings:** set `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS` on the server (see the top of `siredwards/settings.py`), and `TIME_ZONE` to the restaurant's.
+- **Settings:** the environment variables under "Going live".

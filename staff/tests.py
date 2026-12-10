@@ -251,3 +251,50 @@ class StaffAccountAdminTests(StaffTestCase):
     def test_kitchen_staff_cannot_open_the_admin(self):
         client = self.signed_in(self.person('cook', KITCHEN))
         self.assertEqual(client.get(reverse('admin:index')).status_code, 302)
+
+
+class WrongPasswordTests(StaffTestCase):
+    """django-axes: 5 wrong passwords lock that username, from that address, for 15 minutes."""
+
+    def setUp(self):
+        self.person('ama', FRONT_OF_HOUSE)
+
+    def sign_in(self, password, ip='203.0.113.5', url='staff-login', username='ama'):
+        return Client(REMOTE_ADDR=ip).post(reverse(url), {'username': username, 'password': password})
+
+    def test_locked_after_five_wrong_passwords(self):
+        for _ in range(4):
+            self.assertEqual(self.sign_in('nope').status_code, 200)  # the form again, with the error
+        locked = self.sign_in('nope')
+        self.assertEqual(locked.status_code, 429)
+        self.assertContains(locked, 'Too many tries', status_code=429)
+        self.assertContains(locked, '15 minutes', status_code=429)
+        # now even the right password is refused, from there
+        self.assertEqual(self.sign_in('pass-1234').status_code, 429)
+        # but not from somewhere else: a stranger's wrong guesses don't lock the staff out
+        self.assertRedirects(self.sign_in('pass-1234', ip='198.51.100.7'), reverse('staff-board'))
+
+    def test_admin_sign_in_counts_too(self):
+        User.objects.create_superuser('owner', password='pass-1234')
+        for _ in range(5):
+            response = self.sign_in('nope', url='admin:login', username='owner')
+        self.assertEqual(response.status_code, 429)
+
+    def test_signing_in_clears_earlier_mistakes(self):
+        for _ in range(4):
+            self.sign_in('nope')
+        self.assertEqual(self.sign_in('pass-1234').status_code, 302)
+        for _ in range(4):
+            self.assertEqual(self.sign_in('nope').status_code, 200)
+
+    def test_managers_can_unlock_people(self):
+        for _ in range(5):
+            self.sign_in('nope')
+        boss = self.person('boss', MANAGER, is_staff=True)
+        client = self.signed_in(boss)
+        listing = client.get(reverse('admin:axes_accessattempt_changelist'))
+        self.assertContains(listing, 'ama')
+        from axes.models import AccessAttempt
+        attempt = AccessAttempt.objects.get(username='ama')
+        client.post(reverse('admin:axes_accessattempt_delete', args=[attempt.pk]), {'post': 'yes'})
+        self.assertRedirects(self.sign_in('pass-1234'), reverse('staff-board'))

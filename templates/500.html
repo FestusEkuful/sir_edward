@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# Shown when something goes wrong on the server, when debug mode is off (the live site). Django renders
+   it with no request and no context, so it must not depend on either. The error itself is in the host's logs. #}
+{% block title %}Something went wrong | Sir Edward's Restaurant{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block main %}
+<main class="textpage" id="main">
+  <div class="wrap">
+    <p class="eyebrow eyebrow--left">Sorry</p>
+    <h1>Something went wrong on our side</h1>
+    <p>Please try again in a minute. If you were placing an order and aren't sure it went through, give us a call before ordering again.</p>
+    <p><a class="btn btn--fill" href="{% url 'home' %}">Homepage</a></p>
+  </div>
+</main>
+{% endblock %}

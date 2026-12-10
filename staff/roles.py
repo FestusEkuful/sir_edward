@@ -19,7 +19,8 @@ MOVES = {
 }
 
 # what managers can do in the admin, besides moving orders: run the menu, see orders, set the
-# delivery fee, and add or change staff accounts (but not superusers: see staff/admin.py)
+# delivery fee, add or change staff accounts (but not superusers: see staff/admin.py), and unlock
+# someone locked out by too many wrong passwords (deleting their axes access attempt)
 MANAGER_PERMISSIONS = [
     ('menu', 'category', ['add', 'change', 'delete', 'view']),
     ('menu', 'menuitem', ['add', 'change', 'delete', 'view']),
@@ -29,6 +30,7 @@ MANAGER_PERMISSIONS = [
     ('orders', 'shopsettings', ['change', 'view']),
     ('auth', 'user', ['add', 'change', 'view']),
     ('auth', 'group', ['view']),
+    ('axes', 'accessattempt', ['view', 'delete']),
 ]
 
 

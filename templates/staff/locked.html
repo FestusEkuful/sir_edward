@@ -1,0 +1,11 @@
+{% extends "staff/panel.html" %}
+{# Shown by django-axes after too many wrong passwords, on the staff and admin sign-in pages (settings: AXES_*). #}
+{% block title %}Too many tries{% endblock %}
+
+{% block panel %}
+  <div class="panel__box">
+    <h1>Too many tries</h1>
+    <p>The password was wrong {{ failure_limit }} times{% if username %} for <strong>{{ username }}</strong>{% endif %}, so signing in is paused here{% if cooloff_timedelta %} for {% widthratio cooloff_timedelta.total_seconds 60 1 %} minutes{% endif %}.</p>
+    <p>Can't wait? A manager can unlock you in the admin panel, under <b>Axes → Access attempts</b>.</p>
+  </div>
+{% endblock %}

@@ -3,6 +3,12 @@ name = "siredwards"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "dj-database-url>=3.1.2",
     "django>=6.1.4",
+    "django-axes>=9.1.0",
+    "django-storages[s3]>=1.14.6",
+    "gunicorn>=27.0.1",
     "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.10",
+    "whitenoise>=6.12.0",
 ]

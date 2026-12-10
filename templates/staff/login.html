@@ -1,26 +1,7 @@
-{% load static %}<!doctype html>
+{% extends "staff/panel.html" %}
 {# Staff sign-in (/staff/login/), and the page for an account with no staff role. #}
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in | Sir Edward's Staff</title>
-<meta name="theme-color" content="#0f0d0c">
-<meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/base.css' %}">
-<link rel="stylesheet" href="{% static 'css/staff.css' %}">
-</head>
-<body class="staff">
 
-<header class="sbar">
-  <p class="sbar__brand"><span class="logo__name">Sir Edward's</span><span class="sbar__what">Orders</span></p>
-</header>
-
-<main class="panel">
+{% block panel %}
   {% if not_staff %}
   <div class="panel__box">
     <h1>Not on the staff team</h1>
@@ -38,7 +19,4 @@
     <button class="btn btn--fill" type="submit">Sign in</button>
   </form>
   {% endif %}
-</main>
-
-</body>
-</html>
+{% endblock %}
