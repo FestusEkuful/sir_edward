@@ -16,9 +16,10 @@
   --serif: "Lora", Georgia, serif;
   --sans: "Poppins", system-ui, sans-serif;
   --wrap: 1200px;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
@@ -39,8 +40,13 @@ a { color: inherit; text-decoration: none; }
 .btn:hover svg { transform: translateX(3px); }
 
 /* header */
-.header { position: absolute; inset: 0 0 auto; z-index: 20; }
-.header__bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 96px; }
+.header { position: fixed; inset: 0 0 auto; z-index: 20; transition: background-color .4s var(--ease-out), box-shadow .4s var(--ease-out), backdrop-filter .4s var(--ease-out); }
+.header__bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 96px; transition: height .4s var(--ease-out); }
+/* once the page is scrolled (main.js), the header gets a dark blurred ground and tightens */
+.header.is-scrolled { background: rgba(15,13,12,.82); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 1px 0 rgba(255,255,255,.06), 0 14px 34px rgba(0,0,0,.35); }
+.header.is-scrolled .header__bar { height: 78px; }
+.logo { transform-origin: 0 50%; transition: transform .4s var(--ease-out); }
+.header.is-scrolled .logo { transform: translateY(8px) scale(.84); }
 .logo { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1; position: relative; padding-top: 6px; }
 .logo__hat { position: absolute; left: 66px; top: -20px; width: 30px; height: 26px; color: var(--orange); }
 .logo__name { font: 400 40px/1 var(--script); color: #fff; }
@@ -56,6 +62,9 @@ a { color: inherit; text-decoration: none; }
 /* small orange label above headings */
 .eyebrow { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 8px; font: 600 13px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--orange); }
 .eyebrow::before, .eyebrow::after { content: ""; width: 24px; height: 1.5px; background: var(--orange); }
+.eyebrow::before { transform-origin: right; } .eyebrow::after { transform-origin: left; }
+.eyebrow::before, .eyebrow::after { transition: transform 1s var(--ease-out) .3s; }
+.eyebrow.is-waiting::before, .eyebrow.is-waiting::after { transform: scaleX(0); }
 .eyebrow--left { justify-content: flex-start; }
 .eyebrow--left::before, .eyebrow--left::after { display: none; }
 
@@ -110,6 +119,7 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 860px) {
   .nav { display: none; position: absolute; top: 84px; left: 24px; right: 24px; flex-direction: column; gap: 0; padding: 10px 20px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line); }
   .nav.is-open { display: flex; }
+  .header.is-scrolled .nav { top: 72px; }
   .nav a { padding: 14px 0; }
   .nav a::after { display: none; }
   .menu-btn { display: grid; place-items: center; }
@@ -120,5 +130,11 @@ a { color: inherit; text-decoration: none; }
   .info__item { border-left: 0; padding: 0 8px; }
   .footer__bar { justify-content: center; text-align: center; }
 }
+/* motion shared by the pages: scroll reveals (main.js) start from .is-waiting; the keyframes
+   are used by the homepage hero and the menu heading */
+.is-waiting { opacity: 0; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes draw { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
 [hidden] { display: none !important; }

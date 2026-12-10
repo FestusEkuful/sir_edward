@@ -20,6 +20,10 @@
   var money = function (n) { return '$' + n.toFixed(2); };
   var how = function () { return cart.querySelector('input[name="how"]:checked').value; };
 
+  // a little movement when the order changes (none for visitors who ask for less motion)
+  var calm = !Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var EASE = 'cubic-bezier(.22, 1, .36, 1)';
+
   function save() { try { localStorage.setItem(KEY, JSON.stringify(order)); } catch (e) {} }
 
   function stepper(id, name) {
@@ -67,7 +71,26 @@
       var scope = cart.open ? cart : dishes[focusId].el;
       var next = scope.querySelector('[data-' + focusWhich + '="' + focusId + '"]') || scope.querySelector('[data-inc="' + focusId + '"]');
       if (next) next.focus();
+      feedback(focusId, focusWhich, scope);
     }
+  }
+
+  // the first add grows the quantity control in from the + button; after that the number ticks
+  // up or down, and every add gives the order badge in the header a small bump
+  function feedback(id, which, scope) {
+    if (calm) return;
+    var up = which === 'inc';
+    var inc = scope.querySelector('[data-inc="' + id + '"]');
+    var qty = inc && inc.closest('.qty');
+    if (!qty) return;
+    if (up && order[id] === 1 && !cart.open) {
+      qty.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+    } else {
+      qty.querySelector('output').animate([{ opacity: 0, transform: 'translateY(' + (up ? 7 : -7) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
+    }
+    if (up) document.querySelectorAll('[data-count]').forEach(function (b) {
+      b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 450, easing: EASE });
+    });
   }
 
   document.addEventListener('click', function (e) {

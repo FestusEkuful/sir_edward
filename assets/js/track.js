@@ -11,6 +11,8 @@
   var money = function (n) { return '$' + Number(n).toFixed(2); };
   var clock = function (iso) { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
   var isToken = function (t) { return !!t && /^[0-9a-f-]{36}$/i.test(t); };
+  var calm = !Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var EASE = 'cubic-bezier(.22, 1, .36, 1)';
 
   function show(which) {
     $('[data-loading]').hidden = which !== 'loading';
@@ -86,6 +88,8 @@
     (o.events || []).forEach(function (e) { at[e.status] = e.at; });
     var list = steps(o.how), cur = -1;
     list.forEach(function (s, i) { if (s[0] === o.status) cur = i; });
+    var was = -1;
+    list.forEach(function (s, i) { if (s[0] === lastStatus) was = i; });
     var stepsEl = $('[data-steps]');
     stepsEl.hidden = o.status === 'cancelled';
     stepsEl.innerHTML = list.map(function (s, i) {
@@ -95,6 +99,10 @@
         '<span class="step__name">' + s[1] + '</span>' +
         (state !== 'next' && at[s[0]] ? '<span class="step__time">' + clock(at[s[0]]) + '</span>' : '') + '</li>';
     }).join('');
+    // the stages reached since the page last looked fill in one after another: all of them when
+    // the order first opens, only the new ones when its status moves on
+    if (lastStatus === null) fill(stepsEl, 0, cur);
+    else if (cur > was && was >= 0) fill(stepsEl, was, cur);
 
     $('[data-items]').innerHTML = (o.items || []).map(function (i) {
       return '<li><span>' + i.qty + ' × ' + esc(i.name) + '</span><span>' + money(i.qty * i.price) + '</span></li>';
@@ -113,6 +121,20 @@
     done = o.status === 'completed' || o.status === 'cancelled';
     $('[data-updated]').textContent = done ? '' : 'This page updates by itself. Last checked ' + clock(new Date().toISOString()) + '.';
     lastStatus = o.status;
+  }
+
+  // each dot fills, then the line below it grows down to the next one
+  function fill(stepsEl, from, to) {
+    if (calm || to < 0) return;
+    var items = stepsEl.children, STEP = 280;
+    for (var i = from; i <= to; i++) {
+      var at = (i - from) * STEP;
+      items[i].querySelector('.step__dot').animate(
+        [{ backgroundColor: '#0f0d0c', borderColor: '#2c2622', transform: 'scale(.8)' }, { transform: 'scale(1.12)', offset: .6 }, {}],
+        { duration: 420, delay: at, easing: EASE, fill: 'backwards' });
+      if (i < to) items[i].animate([{ backgroundSize: '100% 0%' }, { backgroundSize: '100% 100%' }],
+        { duration: STEP, delay: at + 180, easing: 'linear', fill: 'backwards', pseudoElement: '::after' });
+    }
   }
 
   function load() {

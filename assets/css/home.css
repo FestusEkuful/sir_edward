@@ -18,6 +18,24 @@
 .hero__plate img { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: cover; object-position: 50% 50%; border-radius: 50%;
   border: 10px solid #1d1a18; box-shadow: inset 0 0 0 2px #2a2623, 0 30px 80px rgba(0,0,0,.7); }
 
+/* hero entrance: plays once as the page opens. The plate settles in while the words follow one
+   after another and the divider draws outward; the feature card rises last. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__script, .hero h1, .hero__lead, .hero .btn-row { animation: rise .9s var(--ease-out) both; }
+  .hero__script { animation-delay: .1s; }
+  .hero h1 { animation-duration: 1.1s; animation-delay: .22s; }
+  .hero .divider i { animation: draw .9s var(--ease-out) .5s both; }
+  .hero .divider i:first-child { transform-origin: right; }
+  .hero .divider i:last-child { transform-origin: left; }
+  .hero .divider svg { animation: fade .6s ease .6s both; }
+  .hero__lead { animation-delay: .62s; }
+  .hero .btn-row { animation-delay: .74s; }
+  .hero__plate img { animation: settle 1.6s var(--ease-out) both; }
+  .hero__plate::before { animation: fade 1.6s ease .2s both; }
+  .features__card { animation: rise 1s var(--ease-out) .85s both; }
+}
+@keyframes settle { from { opacity: 0; transform: scale(1.06); } }
+
 /* feature strip */
 .features { position: relative; z-index: 2; margin-top: -84px; }
 .features__card { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--cream); color: var(--dark-ink); border-radius: 22px; padding: 34px 20px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
@@ -33,7 +51,10 @@
 .section { padding: 96px 0 0; }
 .h2 { margin: 0; font: 600 clamp(32px, 3.6vw, 46px)/1.2 var(--serif); text-align: center; }
 .mini-divider { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 44px; color: var(--orange); }
-.mini-divider i { width: 36px; height: 1.5px; background: var(--orange); }
+.mini-divider i { width: 36px; height: 1.5px; background: var(--orange); transition: transform 1s var(--ease-out) .3s; }
+.mini-divider i:first-child { transform-origin: right; }
+.mini-divider i:last-child { transform-origin: left; }
+.mini-divider.is-waiting i { transform: scaleX(0); }
 .mini-divider svg { width: 16px; height: 16px; }
 
 /* dish cards */

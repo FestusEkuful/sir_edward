@@ -8,7 +8,8 @@
 .steps { margin: 0 0 34px; padding: 0; list-style: none; }
 .step { position: relative; display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 14px; min-height: 52px; }
 .step:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 38px; bottom: -14px; width: 2px; background: var(--line); }
-.step--done:not(:last-child)::after { background: var(--orange); }
+/* the orange fill sits over the grey line so track.js can grow it downward when a stage is reached */
+.step--done:not(:last-child)::after { background: linear-gradient(var(--orange), var(--orange)) 0 0 / 100% 100% no-repeat, var(--line); }
 .step__dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); color: #fff; }
 .step__dot svg { width: 14px; height: 14px; }
 .step__name { font-size: 15px; color: #9d948b; }
