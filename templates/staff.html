@@ -13,36 +13,24 @@
 <link rel="stylesheet" href="{% static 'css/base.css' %}">
 <link rel="stylesheet" href="{% static 'css/staff.css' %}">
 </head>
-<!-- The staff page: new orders arrive here live, with a chime, and staff move them through
-     their stages. Not linked from the public site. Sign-in is with a staff account (README: "Staff"). -->
-<body class="staff">
+<!-- The staff board (/staff/, staff/views.py): orders in progress, a chime for new ones, and the
+     buttons each person's role allows (staff/roles.py). Not linked from the public site. -->
+<body class="staff" data-orders-url="{% url 'staff-orders' %}" data-move-url="{% url 'staff-move' 0 %}">
 
 <header class="sbar">
   <p class="sbar__brand"><span class="logo__name">Sir Edward's</span><span class="sbar__what">Orders</span></p>
-  <div class="sbar__find" data-signed-in hidden>
+  <div class="sbar__find">
     <label class="visually-hidden" for="s-find">Find an order</label>
     <input id="s-find" type="search" placeholder="Find: order number, name or phone" autocomplete="off" data-find>
   </div>
-  <div class="sbar__right" data-signed-in hidden>
+  <div class="sbar__right">
     <button class="sbtn" type="button" data-finished-open>Finished today <b data-finished-n></b></button>
     <span class="live" data-live>Connecting…</span>
     <button class="sbtn" type="button" data-sound aria-pressed="true">Sound on</button>
-    <span class="sbar__me" data-me></span>
-    <button class="sbtn sbtn--ghost" type="button" data-signout>Sign out</button>
+    <span class="sbar__me" title="{{ roles|join:', ' }}">{{ staff_name }}</span>
+    <form method="post" action="{% url 'staff-logout' %}">{% csrf_token %}<button class="sbtn sbtn--ghost" type="submit">Sign out</button></form>
   </div>
 </header>
-
-<p class="setup" data-setup hidden>Online ordering isn't connected yet. Fill in <code>assets/js/config.js</code> and run <code>supabase/setup.sql</code> (see the README).</p>
-
-<section class="panel" data-login hidden aria-labelledby="login-h">
-  <form class="panel__box" data-login-form novalidate>
-    <h1 id="login-h">Staff sign in</h1>
-    <div class="field"><label for="s-email">Email</label><input id="s-email" name="email" type="email" autocomplete="username" required></div>
-    <div class="field"><label for="s-pass">Password</label><input id="s-pass" name="password" type="password" autocomplete="current-password" required></div>
-    <button class="btn btn--fill" type="submit">Sign in</button>
-    <p class="panel__error" data-login-error role="alert" hidden></p>
-  </form>
-</section>
 
 <section class="panel" data-start hidden aria-labelledby="start-h">
   <div class="panel__box">
@@ -86,9 +74,6 @@
 
 <div class="toast" data-toast role="alert" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="{% static 'js/config.js' %}" defer></script>
-<script src="{% static 'js/db.js' %}" defer></script>
 <script src="{% static 'js/staff.js' %}" defer></script>
 </body>
 </html>

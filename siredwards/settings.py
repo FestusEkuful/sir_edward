@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'menu',
     'orders',
+    'staff',  # after menu and orders: it sets up permissions on their models (staff/roles.py)
 ]
 
 MIDDLEWARE = [
@@ -90,5 +91,10 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'  # where `collectstatic` gathers everythi
 # Photos uploaded in the admin
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Staff sign in at /staff/login/ and land on the board; the admin has its own sign-in page
+LOGIN_URL = 'staff-login'
+LOGIN_REDIRECT_URL = 'staff-board'
+LOGOUT_REDIRECT_URL = 'staff-login'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

@@ -1,6 +1,6 @@
 # Sir Edward's Restaurant website
 
-A Django site. The menu (dishes, drinks, prices, photos) is edited in the admin panel at `/admin/`, and the homepage and menu page are built from it. Customers order online and follow their order; staff see and move orders in the admin until the staff board moves to Django in phase 3 (see "Moving to Django" below).
+A Django site. The menu (dishes, drinks, prices, photos) is edited in the admin panel at `/admin/`, and the homepage and menu page are built from it. Customers order online and follow their order; staff sign in to a live order board at `/staff/`, where each role can make only its own moves.
 
 ## Running it on your computer
 
@@ -53,20 +53,25 @@ sir_edward's_restaurant/
 │   ├── views.py, urls.py   The tracking page and the JSON API
 │   ├── admin.py            Orders and shop settings in the admin
 │   └── tests.py
+├── staff/                  The staff app
+│   ├── roles.py            The roles and which order moves each may make
+│   ├── views.py, urls.py   The board, signing in and out, and the board's JSON API
+│   ├── admin.py            Staff accounts in the admin (what managers may change)
+│   └── tests.py
 ├── templates/              The pages
 │   ├── base.html           Shared by the public pages: head, header, footer
 │   ├── partials/           icons.html, info.html (contact bar), order_control.html (the + button)
 │   ├── home.html, menu.html, track.html, credits.html
-│   └── staff.html          The staff page (its own layout; not linked from the site)
+│   ├── staff.html          The order board (its own layout; not linked from the site)
+│   └── staff/login.html    Staff sign-in
 ├── assets/                 CSS, JavaScript and images, served at /assets/
 │   ├── css/                base.css (every page), home.css, menu.css, track.css, staff.css
-│   ├── js/                 main.js (every page), order.js, track.js, staff.js (+ config.js, db.js: Supabase, until phase 3)
+│   ├── js/                 main.js (every page), order.js, track.js, staff.js (the board)
 │   └── images/             favicon.svg, photos/ (the stand-in photos and credits.json)
-├── media/                  Photos uploaded in the admin (not in git)
-└── supabase/setup.sql      The old Supabase database, still read by the staff page until phase 3
+└── media/                  Photos uploaded in the admin (not in git)
 ```
 
-Pages and addresses: `/` homepage, `/menu/`, `/track/`, `/staff/`, `/credits/`, `/admin/`.
+Pages and addresses: `/` homepage, `/menu/`, `/track/`, `/staff/` (sign in at `/staff/login/`), `/credits/`, `/admin/`.
 
 ## Online ordering
 
@@ -80,18 +85,33 @@ How it works:
 - `orders/views.py` is the JSON API the page scripts call: `POST /api/orders/` places an order, `GET /api/orders/<token>/` shows one to its customer (without the phone number or exact location), `POST /api/orders/find/` finds one by number and phone. POSTs need Django's CSRF token, which the menu and tracking pages set.
 - Order numbers start at 1001.
 
-### Handling orders (until the staff board moves over)
+## Staff and roles
 
-In the admin, open **Orders**. Filter by status, search by order number, name or phone, and open an order for its dishes, the customer's details, a Google Maps link to a shared location, and its history. To move orders along, tick them and choose **Move to Confirmed** (or another stage) from **Action**. Each move is logged with your name. Orders can't be edited, so the prices stay as charged.
+Everyone who handles orders has their own account, so the board and each order's history show who did what.
 
-The staff page at `/staff/` still reads the old Supabase database, so it no longer shows new orders. It moves to Django in phase 3, with its live board and chime.
+**Adding someone:** in the admin, **Authentication and authorization → Users → Add user**. Choose a username and password, press **Save**, then add their name and tick their role or roles under **Groups**, and save again. They sign in at `/staff/login/`. To stop someone signing in, untick **Active** (their name stays on the orders they handled).
+
+| Role | On the board they can… | Admin panel |
+|---|---|---|
+| **Front of house** | confirm new orders, cancel them before cooking starts, hand over collection orders (Collected) | no |
+| **Kitchen** | start cooking a confirmed order, mark it ready | no |
+| **Driver** | take a ready delivery out, mark it delivered | no |
+| **Manager** | make any move, including cancelling or restoring any order | yes: the menu, orders, the delivery fee and staff accounts |
+
+Each role can also take back its own last move ("Back a step"), so a mis-tap can be put right. Someone can have several roles (a small team might give one person Front of house and Driver). Your own account, made with `createsuperuser`, can do everything; managers can't see it or make themselves superusers.
+
+**The board** (`/staff/`): press **Start taking orders** (this lets the tablet chime and keeps its screen on). It checks for orders every 5 seconds and chimes while any are waiting in New. Tap a card for the whole order, the customer's phone, a map link and the history. A card only shows the buttons the signed-in person may press, and the server checks again: if someone else has just moved the order on, the tap is refused rather than undoing their change. **Finished today** lists completed and cancelled orders.
+
+How it works: roles are Django groups, created by `migrate` (`staff/apps.py` runs `ensure_roles` in `staff/roles.py` after each migrate). `MOVES` in `staff/roles.py` says which moves each role makes; `allowed_moves` works out what a person may do with an order right now, for the buttons and for the check in `POST /staff/api/orders/<id>/status/`.
+
+Orders are also in the admin under **Orders**, to search past orders and see their history.
 
 ## Moving to Django
 
 1. **Menu and admin panel.** Done.
 2. **Orders:** placing, tracking and finding orders, and the delivery fee. Done.
-3. **Staff and roles:** front of house, kitchen, driver and manager accounts in Django, each allowed only their own order changes; the staff page moves over, and Supabase (`supabase/`, `assets/js/config.js`, `assets/js/db.js`) is removed.
-4. **Going live:** hosting, a Postgres database, and storage for uploaded photos.
+3. **Staff and roles:** staff accounts and roles, and the order board in Django. Supabase is gone. Done.
+4. **Going live:** hosting, a Postgres database, storage for uploaded photos, and a limit on wrong passwords at sign-in (for example django-axes).
 
 ## Before going live
 

@@ -7,7 +7,7 @@ Thumbs.db
 desktop.ini
 *.tmp
 
-# never commit secrets (the site only needs the publishable key in assets/js/config.js)
+# never commit secrets: the live server gets them as environment variables (see siredwards/settings.py)
 .env
 .env.*
 

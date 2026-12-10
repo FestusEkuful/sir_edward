@@ -1,30 +1,37 @@
-/* Sir Edward's: the staff page (/staff/, templates/staff.html).
-   Signs staff in, shows every order in progress in columns by stage, and moves orders along.
+/* Sir Edward's: the staff board (/staff/, templates/staff.html, staff/views.py).
+   Shows every order in progress in columns by stage, and moves orders along.
    Cards are kept short so a busy evening fits on one screen: the number, the wait, the items,
    a note and one button for the next stage. Tapping a card opens the whole order in a side
    panel (customer, address, total, history, going back a step, cancelling).
-   New and changed orders arrive live (Supabase Realtime); the board also re-checks every
-   30 seconds in case the connection dropped. While any order is New, a chime repeats every
-   few seconds, so an order can't sit unnoticed. */
+   Each person sees only the buttons their role allows: the server lists them for each order
+   ("moves", from staff/roles.py) and checks them again when one is pressed.
+   The board asks for the orders every few seconds. While any order is New, a chime repeats
+   every few seconds, so an order can't sit unnoticed. */
 (function () {
   var CHIME_EVERY_MS = 6000;
-  var RECHECK_MS = 30000;
+  var POLL_MS = 5000;
   var LATE_NEW_MIN = 5;   // a New order waiting this long is marked late
 
-  var db = window.sirDb;
+  var ORDERS_URL = document.body.dataset.ordersUrl;
+  var MOVE_URL = document.body.dataset.moveUrl;  // ends /0/status/: the 0 becomes the order number
   var $ = function (sel) { return document.querySelector(sel); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var money = function (n) { return '$' + Number(n).toFixed(2); };
   var clock = function (iso) { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
 
   function show(which) {
-    $('[data-login]').hidden = which !== 'login';
     $('[data-start]').hidden = which !== 'start';
     $('[data-board]').hidden = which !== 'board';
-    document.querySelectorAll('[data-signed-in]').forEach(function (el) { el.hidden = which === 'login'; });
-    if (which === 'login') document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
   }
-  if (!db) { $('[data-setup]').hidden = false; return; }
+
+  // the session has ended (or the account lost its role): back to the sign-in page
+  function signedOut() { window.location.href = '/staff/login/?next=' + encodeURIComponent(location.pathname); }
+
+  // Django turns away a POST without the CSRF token from its cookie
+  function csrfToken() {
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
 
   // ------------------------------------------------------------------ the stages
   var LABEL = { 'new': 'New', confirmed: 'Confirmed', preparing: 'Preparing', ready: 'Ready', out_for_delivery: 'Out for delivery', completed: 'Done', cancelled: 'Cancelled' };
@@ -49,44 +56,11 @@
     }
     return null;
   }
+  // may the signed-in person make this move? (the server decides; see staff/roles.py)
+  function can(o, to) { return !!to && (o.moves || []).indexOf(to) !== -1; }
   function finishedWord(o) { return o.status === 'cancelled' ? 'Cancelled' : o.fulfilment === 'delivery' ? 'Delivered' : 'Collected'; }
   function eventWord(e, o) { return e.status === 'new' ? 'Placed by the customer' : e.status === 'completed' ? (o.fulfilment === 'delivery' ? 'Delivered' : 'Collected') : LABEL[e.status]; }
   var isFinished = function (o) { return o.status === 'completed' || o.status === 'cancelled'; };
-
-  // ------------------------------------------------------------------ signing in
-  var me = null;
-
-  function checkStaff() {
-    return db.rpc('staff_me').then(function (res) {
-      if (res.error || !res.data) {
-        return db.auth.signOut().then(function () {
-          loginError(res.error ? 'We couldn\'t check your account. Please try again.' : 'This account isn\'t on the staff list. Ask the manager to add you.');
-        });
-      }
-      me = res.data;
-      $('[data-me]').textContent = me;
-      show('start');
-      $('[data-start-btn]').focus();
-    });
-  }
-  function loginError(msg) { show('login'); var el = $('[data-login-error]'); el.textContent = msg; el.hidden = !msg; }
-
-  $('[data-login-form]').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var f = e.target.elements, btn = e.target.querySelector('button');
-    if (!f.email.value.trim() || !f.password.value) { loginError('Enter your email and password.'); return; }
-    btn.disabled = true; btn.textContent = 'Signing in…';
-    db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }).then(function (res) {
-      btn.disabled = false; btn.textContent = 'Sign in';
-      if (res.error) { loginError(/invalid/i.test(res.error.message) ? 'That email and password don\'t match. Try again.' : 'We couldn\'t sign you in. Check the connection and try again.'); return; }
-      f.password.value = '';
-      return checkStaff();
-    });
-  });
-
-  $('[data-signout]').addEventListener('click', function () {
-    stopLive(); db.auth.signOut().then(function () { me = null; loginError(''); });
-  });
 
   // ------------------------------------------------------------------ sound and screen
   var audio = null, soundOn = true, chimeTimer = null;
@@ -116,7 +90,7 @@
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; }
     keepAwake();
     show('board');
-    startLive();
+    startPolling();
   });
   $('[data-sound]').addEventListener('click', function (e) {
     soundOn = !soundOn;
@@ -125,7 +99,7 @@
   });
 
   // ------------------------------------------------------------------ the board
-  var orders = [], seen = null, channel = null, recheck = null, ticker = null, loadTimer = null;
+  var orders = [], seen = null, poller = null, ticker = null;
   var query = '', openId = null;
   var drawer = $('[data-drawer]'), finishedDialog = $('[data-finished-dialog]');
 
@@ -134,7 +108,6 @@
   function ago(iso) { var m = mins(iso); return m < 1 ? 'Now' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
   function mapUrl(o) { return 'https://www.google.com/maps/search/?api=1&query=' + o.lat.toFixed(6) + ',' + o.lng.toFixed(6); }
   function byId(id) { for (var i = 0; i < orders.length; i++) if (orders[i].id === id) return orders[i]; return null; }
-  function lastBy(o) { var e = (o.events || []).filter(function (x) { return x.by; }).pop(); return e ? e.by : null; }
 
   function matches(o) {
     if (!query) return true;
@@ -158,7 +131,7 @@
       (o.notes ? '<p class="ocard__notes">' + esc(o.notes) + '</p>' : '') +
       '<div class="ocard__foot">' +
         '<button class="ocard__more" type="button" data-open aria-label="Order ' + o.id + ' details, ' + esc(o.customer_name) + '"><span>' + esc(o.customer_name) + '</span></button>' +
-        (n ? '<button class="sbtn sbtn--primary" type="button" data-to="' + n[0] + '">' + n[1] + '</button>' : '') +
+        (n && can(o, n[0]) ? '<button class="sbtn sbtn--primary" type="button" data-to="' + n[0] + '">' + n[1] + '</button>' : '') +
       '</div></article>';
   }
 
@@ -185,9 +158,9 @@
         : '') +
       '<h3>History</h3><ol class="d-history">' + events + '</ol>' +
       '<div class="d-actions">' +
-        (n ? '<button class="sbtn sbtn--primary" type="button" data-to="' + n[0] + '">' + n[1] + '</button>' : '') +
-        (b ? '<button class="sbtn" type="button" data-to="' + b + '">' + (o.status === 'cancelled' ? 'Restore order' : isFinished(o) ? 'Reopen' : 'Back a step') + '</button>' : '') +
-        (o.status !== 'cancelled' ? '<button class="sbtn sbtn--danger" type="button" data-cancel>Cancel order</button>' : '') +
+        (n && can(o, n[0]) ? '<button class="sbtn sbtn--primary" type="button" data-to="' + n[0] + '">' + n[1] + '</button>' : '') +
+        (can(o, b) ? '<button class="sbtn" type="button" data-to="' + b + '">' + (o.status === 'cancelled' ? 'Restore order' : isFinished(o) ? 'Reopen' : 'Back a step') + '</button>' : '') +
+        (can(o, 'cancelled') ? '<button class="sbtn sbtn--danger" type="button" data-cancel>Cancel order</button>' : '') +
       '</div></div>';
   }
 
@@ -232,19 +205,23 @@
     orders.forEach(function (o) { seen[o.id] = true; });
   }
 
+  var busy = false;
   function load() {
-    clearTimeout(loadTimer);
-    return db.rpc('staff_orders', { p_since: startOfToday() }).then(function (res) {
-      if (res.error) {
-        if (/not_staff|JWT/i.test(res.error.message)) { stopLive(); db.auth.signOut(); loginError('Your session has ended. Please sign in again.'); }
-        else live('down');
-        return;
-      }
-      orders = res.data || [];
-      draw();
-    }).catch(function () { live('down'); });
+    if (busy) return Promise.resolve();
+    busy = true;
+    return fetch(ORDERS_URL + '?since=' + encodeURIComponent(startOfToday()), { headers: { Accept: 'application/json' } })
+      .then(function (res) {
+        if (res.status === 401 || res.status === 403) { signedOut(); return; }
+        if (!res.ok) throw new Error('http_' + res.status);
+        return res.json().then(function (data) {
+          live('up');
+          orders = data.orders || [];
+          draw();
+        });
+      })
+      .catch(function () { live('down'); })
+      .then(function () { busy = false; });
   }
-  function soon() { clearTimeout(loadTimer); loadTimer = setTimeout(load, 300); }
 
   function live(state) {
     var el = $('[data-live]');
@@ -252,22 +229,12 @@
     el.textContent = state === 'up' ? 'Live' : state === 'down' ? 'Reconnecting…' : 'Connecting…';
   }
 
-  function startLive() {
+  function startPolling() {
     load();
-    channel = db.channel('staff-orders')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, soon)
-      .subscribe(function (status) {
-        if (status === 'SUBSCRIBED') { live('up'); load(); }   // catch up on anything missed while away
-        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') live('down');
-      });
-    recheck = setInterval(load, RECHECK_MS);
+    poller = setInterval(load, POLL_MS);
     ticker = setInterval(function () {
       document.querySelectorAll('[data-age]').forEach(function (el) { el.textContent = ago(el.dataset.age); });
     }, 30000);
-  }
-  function stopLive() {
-    if (channel) { db.removeChannel(channel); channel = null; }
-    clearInterval(recheck); clearInterval(ticker); alerting(false); orders = []; seen = null;
   }
 
   // ------------------------------------------------------------------ search, panels
@@ -298,9 +265,21 @@
     var to = act.hasAttribute('data-cancel') ? 'cancelled' : act.dataset.to;
     if (to === 'cancelled' && !window.confirm('Cancel order #' + id + '? The customer will see it as cancelled on their tracking page.')) return;
     el.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
-    db.rpc('set_order_status', { p_order: id, p_status: to }).then(function (res) {
-      if (res.error) throw res.error;
-      return load();
+    fetch(MOVE_URL.replace('/0/', '/' + id + '/'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+      body: JSON.stringify({ status: to })
+    }).then(function (res) {
+      if (res.status === 401) { signedOut(); return; }
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (res.ok) return load();
+        if (body.error === 'not_allowed') {
+          // someone else moved it on meanwhile: show the board as it is now
+          toast('Order #' + id + ' has just been changed by someone else. The board is up to date again.');
+          return load();
+        }
+        throw new Error(body.error || 'http_' + res.status);
+      });
     }).catch(function () {
       el.querySelectorAll('button').forEach(function (x) { x.disabled = false; });
       toast('Couldn\'t update order #' + id + '. Check the connection and try again.');
@@ -312,7 +291,6 @@
   });
 
   // ------------------------------------------------------------------ start
-  db.auth.getSession().then(function (res) {
-    if (res.data && res.data.session) checkStaff(); else loginError('');
-  });
+  show('start');
+  $('[data-start-btn]').focus();
 })();

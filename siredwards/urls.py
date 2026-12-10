@@ -12,8 +12,7 @@ urlpatterns = [
     path('', menu_views.home, name='home'),
     path('menu/', menu_views.menu, name='menu'),
     path('', include('orders.urls')),  # the tracking page and the orders API
-    # still talks to Supabase from the browser until the staff board moves to Django (phase 3)
-    path('staff/', TemplateView.as_view(template_name='staff.html'), name='staff'),
+    path('', include('staff.urls')),   # the staff board, its sign-in and its API
     path('credits/', TemplateView.as_view(template_name='credits.html'), name='credits'),
     path('admin/', admin.site.urls),
     # browsers ask for /favicon.ico on pages that don't name an icon (the admin's)

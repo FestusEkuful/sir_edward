@@ -1,0 +1,253 @@
+"""Tests for the staff board, roles and staff accounts: run them with `uv run python manage.py test`."""
+import json
+from datetime import timedelta
+from decimal import Decimal
+
+from django.contrib.auth.models import Group, User
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from orders.models import Order, OrderEvent
+
+from .roles import DRIVER, FRONT_OF_HOUSE, KITCHEN, MANAGER, ROLES, allowed_moves
+
+S = Order.Status
+
+
+def make_order(status=S.NEW, fulfilment=Order.Fulfilment.DELIVERY):
+    return Order.objects.create(status=status, fulfilment=fulfilment, customer_name='Ama', phone='024 123 4567',
+                                subtotal=Decimal('10'), delivery_fee=Decimal('3.50'), total=Decimal('13.50'))
+
+
+class StaffTestCase(TestCase):
+    def person(self, username, *roles, **fields):
+        user = User.objects.create_user(username, password='pass-1234', **fields)
+        user.groups.add(*Group.objects.filter(name__in=roles))
+        return user
+
+    def signed_in(self, user, **kwargs):
+        client = Client(**kwargs)
+        client.force_login(user)
+        return client
+
+
+class RoleTests(StaffTestCase):
+    """Which moves each role may make (staff/roles.py)."""
+
+    def moves(self, user, status, fulfilment=Order.Fulfilment.DELIVERY):
+        return set(allowed_moves(User.objects.get(pk=user.pk), make_order(status, fulfilment)))
+
+    def test_migrate_creates_the_roles(self):
+        self.assertEqual(set(Group.objects.values_list('name', flat=True)), set(ROLES))
+        manager = Group.objects.get(name=MANAGER)
+        codes = set(manager.permissions.values_list('codename', flat=True))
+        self.assertTrue({'change_menuitem', 'add_menuitem', 'change_shopsettings', 'add_user'} <= codes)
+        self.assertNotIn('delete_order', codes)  # orders are a record: nobody but the owner deletes them
+        for role in (FRONT_OF_HOUSE, KITCHEN, DRIVER):
+            self.assertFalse(Group.objects.get(name=role).permissions.exists())
+
+    def test_front_of_house(self):
+        foh = self.person('foh', FRONT_OF_HOUSE)
+        self.assertEqual(self.moves(foh, S.NEW), {S.CONFIRMED, S.CANCELLED})
+        self.assertEqual(self.moves(foh, S.CONFIRMED), {S.NEW, S.CANCELLED})  # undo a confirm
+        self.assertEqual(self.moves(foh, S.PREPARING), set())
+        self.assertEqual(self.moves(foh, S.READY, Order.Fulfilment.COLLECTION), {S.COMPLETED})
+        self.assertEqual(self.moves(foh, S.READY), set())  # delivery orders go out with a driver
+        self.assertEqual(self.moves(foh, S.CANCELLED), {S.NEW})  # restore a cancelled order
+
+    def test_kitchen(self):
+        cook = self.person('cook', KITCHEN)
+        self.assertEqual(self.moves(cook, S.NEW), set())
+        self.assertEqual(self.moves(cook, S.CONFIRMED), {S.PREPARING})
+        self.assertEqual(self.moves(cook, S.PREPARING), {S.READY, S.CONFIRMED})
+        self.assertEqual(self.moves(cook, S.READY), {S.PREPARING})
+        self.assertEqual(self.moves(cook, S.CANCELLED), set())
+
+    def test_driver(self):
+        driver = self.person('driver', DRIVER)
+        self.assertEqual(self.moves(driver, S.PREPARING), set())
+        self.assertEqual(self.moves(driver, S.READY), {S.OUT_FOR_DELIVERY})
+        self.assertEqual(self.moves(driver, S.OUT_FOR_DELIVERY), {S.COMPLETED, S.READY})
+        self.assertEqual(self.moves(driver, S.READY, Order.Fulfilment.COLLECTION), set())
+
+    def test_roles_add_up(self):
+        both = self.person('both', FRONT_OF_HOUSE, KITCHEN)
+        self.assertEqual(self.moves(both, S.CONFIRMED), {S.PREPARING, S.NEW, S.CANCELLED})
+
+    def test_manager_and_owner_can_make_any_step(self):
+        boss = self.person('boss', MANAGER)
+        owner = User.objects.create_superuser('owner', password='pass-1234')
+        for user in (boss, owner):
+            self.assertEqual(self.moves(user, S.PREPARING), {S.READY, S.CONFIRMED, S.CANCELLED})
+            self.assertEqual(self.moves(user, S.COMPLETED), {S.OUT_FOR_DELIVERY, S.CANCELLED})
+
+    def test_no_role_no_moves(self):
+        self.assertEqual(self.moves(self.person('nobody'), S.NEW), set())
+
+
+class SignInTests(StaffTestCase):
+    def test_board_needs_signing_in(self):
+        response = Client().get(reverse('staff-board'))
+        self.assertRedirects(response, reverse('staff-login') + '?next=' + reverse('staff-board'))
+
+    def test_sign_in_and_out(self):
+        self.person('ama', FRONT_OF_HOUSE, first_name='Ama')
+        client = Client()
+        self.assertEqual(client.get(reverse('staff-login')).status_code, 200)
+        response = client.post(reverse('staff-login'), {'username': 'ama', 'password': 'pass-1234'})
+        self.assertRedirects(response, reverse('staff-board'))
+        board = client.get(reverse('staff-board'))
+        self.assertContains(board, 'Ama')
+        self.assertContains(board, 'data-orders-url')
+        response = client.post(reverse('staff-logout'))
+        self.assertRedirects(response, reverse('staff-login'))
+        self.assertEqual(client.get(reverse('staff-board')).status_code, 302)
+
+    def test_wrong_password(self):
+        self.person('ama', FRONT_OF_HOUSE)
+        response = Client().post(reverse('staff-login'), {'username': 'ama', 'password': 'nope'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "don't match")
+
+    def test_inactive_people_cannot_sign_in(self):
+        self.person('gone', FRONT_OF_HOUSE, is_active=False)
+        response = Client().post(reverse('staff-login'), {'username': 'gone', 'password': 'pass-1234'})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('_auth_user_id', response.client.session)
+
+    def test_account_with_no_role(self):
+        response = self.signed_in(self.person('nobody')).get(reverse('staff-board'))
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(response, 'no staff role', status_code=403)
+
+
+class BoardApiTests(StaffTestCase):
+    def setUp(self):
+        self.foh = self.person('foh', FRONT_OF_HOUSE, first_name='Kofi')
+        self.cook = self.person('cook', KITCHEN)
+
+    def move(self, user, order, status, client=None):
+        client = client or self.signed_in(user)
+        return client.post(reverse('staff-move', args=[order.pk]), json.dumps({'status': status}),
+                           content_type='application/json')
+
+    def test_api_answers_in_json_when_signed_out_or_not_staff(self):
+        order = make_order()
+        for client, code, error in ((Client(), 401, 'signed_out'), (self.signed_in(self.person('nobody')), 403, 'not_staff')):
+            response = client.get(reverse('staff-orders'))
+            self.assertEqual((response.status_code, response.json()), (code, {'error': error}))
+            response = self.move(None, order, S.CONFIRMED, client)
+            self.assertEqual(response.status_code, code)
+        order.refresh_from_db()
+        self.assertEqual(order.status, S.NEW)
+
+    def test_orders_list(self):
+        new = make_order()
+        done_today = make_order(S.COMPLETED)
+        done_before = make_order(S.COMPLETED)
+        Order.objects.filter(pk=done_before.pk).update(updated_at=timezone.now() - timedelta(days=2))
+        since = (timezone.now() - timedelta(hours=1)).isoformat()
+        response = self.signed_in(self.cook).get(reverse('staff-orders'), {'since': since})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Cache-Control'], 'max-age=0, no-cache, no-store, must-revalidate, private')
+        orders = {o['id']: o for o in response.json()['orders']}
+        self.assertEqual(set(orders), {new.pk, done_today.pk})
+        self.assertEqual(orders[new.pk]['moves'], [])  # the kitchen waits for front of house
+        self.assertEqual(orders[new.pk]['total'], '13.50')
+
+    def test_front_of_house_confirms(self):
+        order = make_order()
+        response = self.move(self.foh, order, S.CONFIRMED)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()['order']
+        self.assertEqual(data['status'], S.CONFIRMED)
+        self.assertEqual(data['events'][-1]['by'], 'Kofi')
+        event = OrderEvent.objects.get(order=order)
+        self.assertEqual((event.status, event.by), (S.CONFIRMED, self.foh))
+
+    def test_kitchen_cannot_confirm(self):
+        order = make_order()
+        response = self.move(self.cook, order, S.CONFIRMED)
+        self.assertEqual((response.status_code, response.json()), (403, {'error': 'not_allowed'}))
+        order.refresh_from_db()
+        self.assertEqual(order.status, S.NEW)
+        self.assertFalse(OrderEvent.objects.exists())
+
+    def test_cannot_skip_steps(self):
+        order = make_order()
+        response = self.move(self.person('boss', MANAGER), order, S.READY)
+        self.assertEqual(response.status_code, 403)
+
+    def test_stale_tap_does_not_undo_someone_elses_move(self):
+        order = make_order(S.PREPARING)
+        boss = self.person('boss', MANAGER)
+        # the kitchen marks it ready while a manager's tablet still shows "preparing"
+        self.assertEqual(self.move(self.cook, order, S.READY).status_code, 200)
+        # a second tablet still shows it as preparing; "back to confirmed" from there is refused, not applied
+        response = self.move(self.cook, order, S.CONFIRMED)
+        self.assertEqual(response.json(), {'error': 'not_allowed'})
+        order.refresh_from_db()
+        self.assertEqual(order.status, S.READY)
+        self.assertEqual(self.move(boss, order, S.READY).status_code, 200)  # already there: no change, no error
+        self.assertEqual(OrderEvent.objects.filter(order=order).count(), 1)
+
+    def test_bad_requests(self):
+        order = make_order()
+        client = self.signed_in(self.foh)
+        bad_json = client.post(reverse('staff-move', args=[order.pk]), 'not json', content_type='application/json')
+        self.assertEqual(bad_json.status_code, 400)
+        self.assertEqual(self.move(self.foh, order, 'eaten').json(), {'error': 'bad_status'})
+        missing = client.post(reverse('staff-move', args=[999999]), json.dumps({'status': S.CONFIRMED}),
+                              content_type='application/json')
+        self.assertEqual(missing.status_code, 404)
+        self.assertEqual(client.get(reverse('staff-move', args=[order.pk])).status_code, 405)
+
+    def test_moves_need_the_csrf_token(self):
+        order = make_order()
+        client = self.signed_in(self.foh, enforce_csrf_checks=True)
+        self.assertEqual(self.move(self.foh, order, S.CONFIRMED, client).status_code, 403)
+        order.refresh_from_db()
+        self.assertEqual(order.status, S.NEW)
+
+
+class StaffAccountAdminTests(StaffTestCase):
+    def setUp(self):
+        self.boss = self.person('boss', MANAGER, is_staff=True)
+        self.owner = User.objects.create_superuser('owner', password='pass-1234')
+
+    def test_managers_do_not_see_superusers_or_the_superuser_box(self):
+        client = self.signed_in(self.boss)
+        listing = client.get(reverse('admin:auth_user_changelist'))
+        self.assertContains(listing, 'boss')
+        self.assertNotContains(listing, 'owner')
+        self.assertEqual(client.get(reverse('admin:auth_user_change', args=[self.owner.pk])).status_code, 302)
+        page = client.get(reverse('admin:auth_user_change', args=[self.boss.pk]))
+        self.assertNotContains(page, 'is_superuser')
+        self.assertNotContains(page, 'user_permissions')
+
+    def test_manager_cannot_make_themselves_superuser(self):
+        client = self.signed_in(self.boss)
+        client.post(reverse('admin:auth_user_change', args=[self.boss.pk]), {
+            'username': 'boss', 'is_active': 'on', 'is_superuser': 'on',
+            'groups': [Group.objects.get(name=MANAGER).pk]})
+        self.boss.refresh_from_db()
+        self.assertFalse(self.boss.is_superuser)
+
+    def test_ticking_manager_gives_admin_access(self):
+        cook = self.person('cook', KITCHEN)
+        self.assertFalse(cook.is_staff)
+        client = self.signed_in(self.boss)
+        manager, kitchen = Group.objects.get(name=MANAGER), Group.objects.get(name=KITCHEN)
+        url = reverse('admin:auth_user_change', args=[cook.pk])
+        response = client.post(url, {'username': 'cook', 'is_active': 'on', 'groups': [kitchen.pk, manager.pk]})
+        self.assertEqual(response.status_code, 302)
+        cook.refresh_from_db()
+        self.assertTrue(cook.is_staff)
+        client.post(url, {'username': 'cook', 'is_active': 'on', 'groups': [kitchen.pk]})
+        cook.refresh_from_db()
+        self.assertFalse(cook.is_staff)
+
+    def test_kitchen_staff_cannot_open_the_admin(self):
+        client = self.signed_in(self.person('cook', KITCHEN))
+        self.assertEqual(client.get(reverse('admin:index')).status_code, 302)

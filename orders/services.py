@@ -169,8 +169,13 @@ def for_customer(order):
 
 # ---------------------------------------------------------------- moving an order along (staff)
 
-def set_status(order, status, user=None):
-    """Move an order to another stage and log who did it. Doing what's already done changes nothing."""
+def set_status(order, status, user=None, allowed=None):
+    """Move an order to another stage and log who did it. Doing what's already done changes nothing.
+
+    allowed: optional check, given the order as it is now (locked, so nobody can change it meanwhile),
+    that says whether this move may be made. The staff board passes the person's role rules, so a
+    tap on an order someone else has just moved on is refused rather than undoing their change.
+    """
     if status not in Order.Status.values:
         raise OrderError('bad_status')
     with transaction.atomic():
@@ -179,6 +184,8 @@ def set_status(order, status, user=None):
             raise OrderError('bad_status')
         if order.status == status:
             return order  # someone else got there first
+        if allowed and not allowed(order):
+            raise OrderError('not_allowed')
         order.status = status
         order.save(update_fields=['status', 'updated_at'])
         OrderEvent.objects.create(order=order, status=status, by=user,

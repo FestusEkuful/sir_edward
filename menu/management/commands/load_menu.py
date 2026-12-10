@@ -2,7 +2,6 @@
 
 Safe to run again: it only adds what is missing (matched by category name and item slug) and
 never changes anything already there, so edits made in the admin are kept.
-The slugs match the ids the ordering database (supabase/setup.sql) knows the items by.
 """
 from decimal import Decimal
 from pathlib import Path

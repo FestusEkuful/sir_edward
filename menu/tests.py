@@ -75,7 +75,7 @@ class PagesTests(MenuTestCase):
         self.assertNotContains(page, '<h3>Soup</h3>')
 
     def test_other_pages_load(self):
-        for name in ('track', 'staff', 'credits'):
+        for name in ('track', 'credits'):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
 
 
