@@ -1,0 +1,2 @@
+{# The + button that adds an item to the order (assets/js/order.js swaps it for a quantity control), or why it can't be added #}
+{% if item.can_order %}<span{% if wrap_class %} class="{{ wrap_class }}"{% endif %} data-ctl><button class="add" type="button" aria-label="Add {{ item.name }} to your order"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></span>{% elif not item.available %}<span class="soldout">Sold out today</span>{% endif %}

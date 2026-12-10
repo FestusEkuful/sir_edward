@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+{# A customer's order: its stages and what they ordered (assets/js/track.js reads it from Supabase for now). #}
+{% block title %}Your Order | Sir Edward's Restaurant{% endblock %}
+{% block description %}Follow your Sir Edward's order from the kitchen to your door.{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/track.css' %}">{% endblock %}
+{% block skip_label %}Skip to your order{% endblock %}
+
+{% block main %}
+<main class="textpage track" id="main" tabindex="-1">
+  <div class="wrap">
+    <p class="eyebrow eyebrow--left">Your order</p>
+
+    <div data-loading>
+      <h1>Finding your order…</h1>
+    </div>
+
+    <!-- shown when there's no order to show yet: find one by its number and the phone number it was placed with -->
+    <div data-lookup hidden>
+      <h1>Track your order</h1>
+      <p class="track__note" data-lookup-note hidden></p>
+      <p>Enter your order number and the phone number you ordered with.</p>
+      <form class="track__form" data-lookup-form novalidate>
+        <div class="field"><label for="t-number">Order number</label><input id="t-number" name="number" type="text" inputmode="numeric" autocomplete="off" required></div>
+        <div class="field"><label for="t-phone">Phone number</label><input id="t-phone" name="phone" type="tel" autocomplete="tel" required></div>
+        <button class="btn btn--fill" type="submit">Track order</button>
+        <p class="track__error" data-lookup-error role="alert" hidden></p>
+      </form>
+      <!-- placeholder phone number: use the restaurant's real one -->
+      <p class="track__help">Orders from the last 7 days can be tracked here. For an older order, call us on <a href="tel:+12345678900">+1 234 567 8900</a>.</p>
+    </div>
+
+    <article data-order hidden>
+      <h1>Order <span data-number></span></h1>
+      <p class="track__status" role="status"><strong data-headline></strong> <span data-lead></span></p>
+
+      <ol class="steps" data-steps aria-label="Order progress"></ol>
+
+      <section class="track__card" aria-labelledby="sum-h">
+        <h2 id="sum-h">What you ordered</h2>
+        <ul class="track__items" data-items></ul>
+        <dl class="track__totals" data-totals></dl>
+        <dl class="track__facts" data-facts></dl>
+      </section>
+
+      <!-- placeholder phone number: use the restaurant's real one, as in the contact bar (templates/partials/info.html) -->
+      <p class="track__keep">Keep your order number, <strong data-number-again></strong>. With it and your phone number you can check this order from any phone or computer, under Track Order.</p>
+      <p class="track__help">We'll call you to confirm your order and payment. Questions? Call us on <a href="tel:+12345678900">+1 234 567 8900</a>.</p>
+      <p class="track__updated" data-updated></p>
+      <p><button class="track__other" type="button" data-other>Track a different order</button></p>
+    </article>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="{% static 'js/config.js' %}" defer></script>
+<script src="{% static 'js/db.js' %}" defer></script>
+<script src="{% static 'js/main.js' %}" defer></script>
+<script src="{% static 'js/track.js' %}" defer></script>
+{% endblock %}

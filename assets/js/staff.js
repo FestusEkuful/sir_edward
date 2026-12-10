@@ -1,4 +1,4 @@
-/* Sir Edward's: the staff page (staff.html).
+/* Sir Edward's: the staff page (/staff/, templates/staff.html).
    Signs staff in, shows every order in progress in columns by stage, and moves orders along.
    Cards are kept short so a busy evening fits on one screen: the number, the wait, the items,
    a note and one button for the next stage. Tapping a card opens the whole order in a side

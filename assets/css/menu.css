@@ -52,6 +52,9 @@
 .qty { display: inline-flex; align-items: center; margin-left: auto; transform-origin: 100% 50%; height: 44px; border-radius: 999px; background: #0f0d0c; border: 1px solid #3a322c; }
 .qty button { display: grid; place-items: center; width: 40px; height: 42px; border: 0; background: transparent; color: #fff; cursor: pointer; border-radius: 999px; transition: color .2s; }
 .qty button:hover { color: var(--orange); }
+/* in place of the + button when an item has sold out (ticked off in the admin) */
+.soldout { margin-left: auto; padding: 6px 12px; border-radius: 999px; border: 1px solid #3a322c; font: 500 11px/1 var(--m-sans, var(--sans)); letter-spacing: .14em; text-transform: uppercase; color: #9d948b; white-space: nowrap; }
+.drink .soldout { margin-left: 0; }
 .qty output { min-width: 22px; padding: 0 2px; text-align: center; font: 600 14px/1 var(--sans); }
 
 .board__foot { position: relative; margin: 84px auto 0; text-align: center; }

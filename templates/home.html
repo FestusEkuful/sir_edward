@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+{# The homepage. "Our Chef's Specials" lists the dishes ticked "on the homepage" in the admin. #}
+{% block title %}Sir Edward's Restaurant | Good Food, Good Mood{% endblock %}
+{% block description %}Sir Edward's Restaurant: steaks, pasta and burgers made with fresh ingredients. See the menu or order online.{% endblock %}
+{% block fonts %}family=Anton&family=Great+Vibes&family=Lora:wght@500;600;700&family=Poppins:wght@400;500;600{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+{% block skip_target %}#top{% endblock %}
+{% block contact_href %}#contact{% endblock %}
+
+{% block main %}
+<main id="top">
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <p class="hero__script">Good Food</p>
+        <h1 id="hero-h">Good <span class="o">Mood</span></h1>
+        <div class="divider" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><use href="#i-cutlery"/></svg><svg viewBox="0 0 24 24"><use href="#i-heart-solid"/></svg><i></i></div>
+        <p class="hero__lead">Delicious meals made with fresh ingredients, served with love at Sir Edward's.</p>
+        <div class="btn-row">
+          <a class="btn btn--fill" href="{% url 'menu' %}">View menu <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn--line" href="{% url 'menu' %}#order">Order now</a>
+        </div>
+      </div>
+      <div class="hero__plate">
+        <img src="{% static 'images/photos/hero-rib-steak-1280.jpg' %}" srcset="{% static 'images/photos/hero-rib-steak-960.jpg' %} 960w, {% static 'images/photos/hero-rib-steak-1280.jpg' %} 1280w, {% static 'images/photos/hero-rib-steak.jpg' %} 1920w" sizes="(max-width: 860px) 460px, 640px" width="1280" height="853" alt="A grilled bone-in rib steak on a plate with half an avocado and salsa" fetchpriority="high">
+      </div>
+    </div>
+  </section>
+
+  <section class="features" aria-label="Why Sir Edward's">
+    <div class="wrap">
+      <div class="features__card">
+        <div class="feature">
+          <span class="feature__icon" aria-hidden="true"><svg><use href="#i-leaf"/></svg></span>
+          <h3>Fresh ingredients</h3>
+          <p>We use only the freshest and finest ingredients.</p>
+        </div>
+        <div class="feature">
+          <span class="feature__icon" aria-hidden="true"><svg><use href="#i-chef"/></svg></span>
+          <h3>Expert chefs</h3>
+          <p>Our chefs craft every dish with passion and expertise.</p>
+        </div>
+        <div class="feature">
+          <span class="feature__icon" aria-hidden="true"><svg><use href="#i-cloche"/></svg></span>
+          <h3>Quality service</h3>
+          <p>Fast, friendly and professional service every time.</p>
+        </div>
+        <div class="feature">
+          <span class="feature__icon" aria-hidden="true"><svg><use href="#i-heart"/></svg></span>
+          <h3>Made with love</h3>
+          <p>Every dish is made with love to delight your taste buds.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% if specials %}
+  <section class="section" id="menu" aria-labelledby="menu-h">
+    <div class="wrap">
+      <p class="eyebrow">Popular dishes</p>
+      <h2 class="h2" id="menu-h">Our Chef's Specials</h2>
+      <div class="mini-divider" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><use href="#i-cross"/></svg><i></i></div>
+      <div class="dishes">
+        {% for dish in specials %}
+        <article class="dish">
+          <div class="dish__img">{% if dish.photo %}<img src="{{ dish.photo.url }}" width="{{ dish.photo_width }}" height="{{ dish.photo_height }}" alt="{{ dish.photo_alt|default:dish.name }}" loading="lazy" style="object-position: {{ dish.focus_x }}% {{ dish.focus_y }}%">{% endif %}</div>
+          <button class="dish__fav" type="button" aria-pressed="false" aria-label="Save {{ dish.name }}"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+          <div class="dish__body">
+            <h3>{{ dish.name }}</h3>
+            {% if dish.description %}<p class="dish__desc">{{ dish.description }}</p>{% endif %}
+            <p class="price">${{ dish.price }}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section about" id="about" aria-labelledby="about-h">
+    <div class="wrap about__grid">
+      <div class="about__media">
+        <img src="{% static 'images/photos/dining-room-960.jpg' %}" srcset="{% static 'images/photos/dining-room-500.jpg' %} 500w, {% static 'images/photos/dining-room-960.jpg' %} 960w" sizes="(max-width: 860px) 100vw, 572px" width="960" height="720" alt="A warm dining room with wooden panelling, booths and pendant lights" loading="lazy">
+        <!-- placeholder figure: replace with the restaurant's real number of years -->
+        <div class="badge"><b>10+</b><span>Years of<br>Experience</span></div>
+      </div>
+      <div>
+        <p class="eyebrow eyebrow--left">About us</p>
+        <h2 id="about-h">A Place Where Good Food<br>&amp; Good Company Meet</h2>
+        <p>At <span class="o">Sir Edward's</span>, we believe every meal should be an experience. From our cosy dining room to our hearty, flavourful dishes, we're here to make your moments memorable.</p>
+        <div class="about__foot">
+          <a class="btn btn--fill" href="#menu">Learn more <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <span class="signature" aria-hidden="true">Sir Edward's<svg viewBox="0 0 24 24"><use href="#i-heart"/></svg></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+{% include "partials/info.html" %}
+</main>
+{% endblock %}

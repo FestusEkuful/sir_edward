@@ -1,5 +1,5 @@
-/* Sir Edward's: the customer's tracking page (track.html).
-   An order opens from its private link (track.html?o=<token>), from this browser's last order,
+/* Sir Edward's: the customer's tracking page (/track/, templates/track.html).
+   An order opens from its private link (/track/?o=<token>), from this browser's last order,
    or from the form: order number plus the phone number it was placed with (both must match).
    Once open, the page asks the database for the order every 15 seconds until it is
    delivered, collected or cancelled. */

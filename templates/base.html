@@ -1,0 +1,66 @@
+{% load static %}<!doctype html>
+{# The frame every public page shares: head, icons, header, footer. Pages fill in the blocks. #}
+{% with here=request.resolver_match.url_name %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sir Edward's Restaurant{% endblock %}</title>
+<meta name="description" content="{% block description %}Sir Edward's Restaurant: steaks, pasta and burgers made with fresh ingredients.{% endblock %}">
+<meta name="theme-color" content="#0f0d0c">
+{% block robots %}{% endblock %}
+<link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?{% block fonts %}family=Great+Vibes&family=Lora:wght@500;600;700&family=Poppins:wght@400;500;600{% endblock %}&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+{% block styles %}{% endblock %}
+</head>
+<body{% block body_attrs %}{% endblock %}>
+<a class="skip" href="{% block skip_target %}#main{% endblock %}">{% block skip_label %}Skip to content{% endblock %}</a>
+
+{% include "partials/icons.html" %}
+
+<header class="header">
+  <div class="wrap header__bar">
+    <a class="logo" href="{% url 'home' %}" aria-label="Sir Edward's Restaurant, home">
+      <svg class="logo__hat" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chef"/></svg>
+      <span class="logo__name">Sir Edward's</span>
+      <span class="logo__sub">RESTAURANT</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="{% url 'home' %}"{% if here == 'home' %} aria-current="page"{% endif %}>Home</a>
+      <a href="{% url 'menu' %}"{% if here == 'menu' %} aria-current="page"{% endif %}>Menu</a>
+      <a href="{% url 'track' %}"{% if here == 'track' %} aria-current="page"{% endif %}>Track Order</a>
+      <a href="{% url 'home' %}#about">About Us</a>
+      <a href="{% url 'home' %}#about">Gallery</a>
+      <a href="{% block contact_href %}{% url 'home' %}#contact{% endblock %}">Contact</a>
+    </nav>
+    {% block header_actions %}
+    <a class="btn btn--fill" href="{% url 'menu' %}#order">Order now</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+    {% endblock %}
+  </div>
+</header>
+
+{% block main %}{% endblock %}
+
+<footer class="footer">
+  <div class="wrap footer__bar">
+    <span>&copy; 2026 Sir Edward's Restaurant. All Rights Reserved.</span>
+    <!-- social links: replace # with the restaurant's real profiles -->
+    <div class="socials">
+      <a href="#" aria-label="Facebook"><svg aria-hidden="true"><use href="#i-fb"/></svg></a>
+      <a href="#" aria-label="Instagram"><svg aria-hidden="true"><use href="#i-ig"/></svg></a>
+      <a href="#" aria-label="Pinterest"><svg aria-hidden="true"><use href="#i-pin-social"/></svg></a>
+    </div>
+  </div>
+</footer>
+
+{% block after_footer %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/main.js' %}" defer></script>{% endblock %}
+</body>
+</html>
+{% endwith %}

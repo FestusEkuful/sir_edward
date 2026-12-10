@@ -82,8 +82,10 @@ create table if not exists public.order_events (
 create index if not exists order_events_order_idx on public.order_events (order_id);
 
 -- ---------------------------------------------------------------- the menu
--- Matches the dishes and drinks on menu.html. When a price changes, change it here
--- (Table Editor > menu_items) as well as on the page: the order total is worked out here.
+-- Matches the starting menu in the Django admin (menu/management/commands/load_menu.py); each id
+-- is the item's slug there. Until orders move to Django, the order total is worked out here, so a
+-- price changed in the admin must be changed here too (Table Editor > menu_items), and a new item
+-- needs a row here with its slug as the id before it can be ordered.
 
 insert into public.menu_items (id, name, price) values
   ('scallops',   'Seared Scallops',          16.90),

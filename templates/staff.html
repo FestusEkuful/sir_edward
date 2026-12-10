@@ -1,4 +1,4 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -6,12 +6,12 @@
 <title>Orders | Sir Edward's Staff</title>
 <meta name="theme-color" content="#0f0d0c">
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css">
-<link rel="stylesheet" href="assets/css/staff.css">
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'css/staff.css' %}">
 </head>
 <!-- The staff page: new orders arrive here live, with a chime, and staff move them through
      their stages. Not linked from the public site. Sign-in is with a staff account (README: "Staff"). -->
@@ -87,8 +87,8 @@
 <div class="toast" data-toast role="alert" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="assets/js/config.js" defer></script>
-<script src="assets/js/db.js" defer></script>
-<script src="assets/js/staff.js" defer></script>
+<script src="{% static 'js/config.js' %}" defer></script>
+<script src="{% static 'js/db.js' %}" defer></script>
+<script src="{% static 'js/staff.js' %}" defer></script>
 </body>
 </html>

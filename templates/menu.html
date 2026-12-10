@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load static %}
+{# The menu page: dishes and drinks from the menu in the database, and online ordering (assets/js/order.js). #}
+{% block title %}Menu and Online Ordering | Sir Edward's Restaurant{% endblock %}
+{% block description %}The Sir Edward's menu: scallops, pasta, steaks, burgers and desserts. Order online for delivery or collection.{% endblock %}
+{% block fonts %}family=Anton&family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Great+Vibes&family=Lora:wght@500;600;700&family=Montserrat:wght@300;400;500&family=Poppins:wght@400;500;600{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/menu.css' %}">{% endblock %}
+{% block body_attrs %} class="page-menu"{% endblock %}
+{% block skip_target %}#order{% endblock %}
+{% block skip_label %}Skip to the menu{% endblock %}
+{% block contact_href %}#contact{% endblock %}
+
+{% block header_actions %}
+    <div class="header__actions">
+      <button class="btn btn--fill" type="button" data-order-now>Order now</button>
+      <button class="cart-btn" type="button" data-cart aria-label="Open your order"><svg aria-hidden="true"><use href="#i-bag"/></svg><b data-count></b></button>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+{% endblock %}
+
+{% block main %}
+<main id="main">
+  <section class="board" aria-labelledby="menu-h">
+    <div class="board__cloth" aria-hidden="true"></div>
+    <svg class="sprig sprig--tl" aria-hidden="true"><use href="#i-sprig"/></svg>
+    <svg class="sprig sprig--br" aria-hidden="true"><use href="#i-sprig"/></svg>
+    <div class="wrap">
+      <div class="board__head">
+        <span class="board__mono" aria-hidden="true">S<i>E</i></span>
+        <h1 id="menu-h"><span class="board__name">Sir Edward's</span><span class="board__sub">Restaurant</span><span class="board__word">Menu</span></h1>
+        <nav class="board__jump" aria-label="Menu sections"><a href="#order">Food</a><a href="#drinks">Drinks</a></nav>
+      </div>
+      <ul class="mlist" id="order">
+      {% for dish in dishes %}
+      <li class="mdish"{% if dish.can_order %} data-dish data-id="{{ dish.slug }}" data-name="{{ dish.name }}" data-price="{{ dish.price }}"{% endif %}>
+        <div class="plate"><div class="plate__food">{% if dish.photo %}<img src="{{ dish.photo.url }}" width="{{ dish.photo_width }}" height="{{ dish.photo_height }}" alt="{{ dish.photo_alt|default:dish.name }}" loading="lazy" style="{{ dish.photo_style }}">{% endif %}</div></div>
+        <div class="mdish__text">
+          <h2>{{ dish.name }}</h2>
+          {% if dish.description %}<p>{{ dish.description }}</p>{% endif %}
+          <div class="mdish__buy"><span class="mdish__price">${{ dish.price }}</span>{% include "partials/order_control.html" with item=dish wrap_class="mdish__ctl" %}</div>
+        </div>
+      </li>
+      {% endfor %}
+      </ul>
+      {% if drink_groups %}
+      <div class="drinks-block" id="drinks">
+        <h2 class="board__word">Drinks</h2>
+        <div class="dgroups">
+        {% for group in drink_groups %}
+        <div class="dgroup">
+          <h3>{{ group.name }}</h3>
+          {% if group.note %}<p class="dgroup__note">{{ group.note }}</p>{% endif %}
+          <ul class="dlist">
+            {% for drink in group.listed_items %}
+            <li class="drink"{% if drink.can_order %} data-dish data-id="{{ drink.slug }}" data-name="{{ drink.name }}" data-price="{{ drink.price }}"{% endif %}>
+              <div><h4>{{ drink.name }}</h4>{% if drink.description %}<p>{{ drink.description }}</p>{% endif %}</div>
+              <span class="drink__price">${{ drink.price }}</span>{% include "partials/order_control.html" with item=drink wrap_class="" %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      <div class="board__foot"><p>Good food, good mood<br>made fresh at Sir Edward's</p></div>
+    </div>
+  </section>
+
+{% include "partials/info.html" %}
+</main>
+{% endblock %}
+
+{% block after_footer %}
+<button class="orderbar" type="button" data-cart hidden><span>View your order</span><span data-bar></span></button>
+
+<!-- the order: filled from the dishes added above; saved in the browser until it is sent -->
+<dialog class="cart" id="cart" aria-labelledby="cart-h">
+  <div class="cart__head">
+    <div><p class="eyebrow eyebrow--left">Order online</p><h2 id="cart-h">Your order</h2></div>
+    <button class="close-btn" type="button" aria-label="Close your order" data-close>&times;</button>
+  </div>
+  <div class="cart__body">
+    <p class="cart__empty" data-empty>Your order is empty. Add dishes from the menu with the + buttons.</p>
+    <div data-filled hidden>
+      <ul class="cart__list" data-lines></ul>
+      <fieldset>
+        <legend>Delivery or collection</legend>
+        <div class="seg">
+          <label><input type="radio" name="how" value="delivery" checked><span>Delivery</span></label>
+          <label><input type="radio" name="how" value="collection"><span>Collection</span></label>
+        </div>
+      </fieldset>
+      <!-- placeholder delivery fee: set the restaurant's real one in assets/js/order.js -->
+      <dl class="totals">
+        <dt>Subtotal</dt><dd data-sub></dd>
+        <dt>Delivery</dt><dd data-fee></dd>
+        <dt class="grand">Total</dt><dd class="grand" data-total></dd>
+      </dl>
+      <!-- orders go to the ordering database set in assets/js/config.js (see README: "Online ordering") -->
+      <form data-checkout novalidate>
+        <div class="field"><label for="o-name">Name</label><input id="o-name" name="name" type="text" autocomplete="name" required></div>
+        <div class="field"><label for="o-phone">Phone</label><input id="o-phone" name="phone" type="tel" autocomplete="tel" required></div>
+        <div class="field" data-address>
+          <label for="o-address">Delivery address</label>
+          <input id="o-address" name="address" type="text" autocomplete="street-address" required aria-describedby="o-loc-status">
+          <!-- shown only where the browser can share a location (the site must be on https) -->
+          <button class="locate" type="button" data-locate hidden><svg aria-hidden="true"><use href="#i-pin"/></svg><span>Use my current location</span></button>
+          <p class="locate__status" id="o-loc-status" data-loc-status role="status" hidden></p>
+        </div>
+        <div class="field"><label for="o-time">Time</label><input id="o-time" name="time" type="time" min="10:00" max="22:30" step="900"><small>Leave empty for as soon as possible.</small></div>
+        <div class="field"><label for="o-notes">Notes for the kitchen</label><textarea id="o-notes" name="notes" placeholder="Allergies, no onions, extra sauce"></textarea></div>
+        <button class="btn btn--fill" type="submit">Place order <span data-total></span></button>
+        <p class="cart__note">We'll call you to confirm your order and payment.</p>
+        <p class="cart__sent" data-sent hidden role="status"></p>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="{% static 'js/config.js' %}" defer></script>
+<script src="{% static 'js/db.js' %}" defer></script>
+<script src="{% static 'js/main.js' %}" defer></script>
+<script src="{% static 'js/order.js' %}" defer></script>
+{% endblock %}

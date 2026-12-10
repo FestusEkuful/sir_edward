@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{# Credits and licences for the stand-in photographs. #}
+{% block title %}Photo Credits | Sir Edward's Restaurant{% endblock %}
+{% block description %}Credits and licences for the photographs on the Sir Edward's Restaurant website.{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block main %}
+<main class="textpage" id="main">
+  <div class="wrap">
+    <p class="eyebrow eyebrow--left">Photographs</p>
+    <h1 id="credits-h">Photo credits</h1>
+    <p>The photographs on this site come from Wikimedia Commons and are used under the licences below.</p>
+    <ul class="credits">
+      <li><span class="credits__what">Rib steak (homepage)</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Grilled_steak_served_on_a_plate_with_avocado_and_sauce.jpg">Shixart1985</a>, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a></span></li>
+      <li><span class="credits__what">Lasagne</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Baked_pasta_with_meat_sauce_and_cheese.jpg">Geoffreyrabbit</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></span></li>
+      <li><span class="credits__what">Roast chicken</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Roasted_Chicken_Dinner_Plate,_Broccoli,_Stuffing,_Potatoes,_Demi_Glace.jpg">Michael J. Bennett</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a></span></li>
+      <li><span class="credits__what">Chocolate fudge cake</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:French_chocolate_cake.jpg">Calle Eklund/ V-wolf</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a></span></li>
+      <li><span class="credits__what">Ribeye steak</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Mmm..._Grilled_steak_for_the_win_-_Flickr_-_jeffreyw.jpg">jeffreyw</a>, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a></span></li>
+      <li><span class="credits__what">Beef burger</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Cheeseburger_maison.jpg">Morgane vallée dit aerith</a>, <a href="https://creativecommons.org/publicdomain/mark/1.0/">Public domain</a></span></li>
+      <li><span class="credits__what">Dining room</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:The_Workshop_Kitchen,_restaurant_in_Tamworth,_2023,_02.jpg">Kgbo</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></span></li>
+      <li><span class="credits__what">Seared scallops</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Pan_seared_scallops_with_grilled_asparagus_fine_dining_appetizer.jpg">Wiki.cullin</a>, <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a></span></li>
+      <li><span class="credits__what">Pan seared salmon</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Grilled_salmon_at_French_restaurant_in_Tokyo.jpg">Syced</a>, <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a></span></li>
+      <li><span class="credits__what">Truffle risotto</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Risotto_with_truffles_in_Saudi_Arabia.jpg">Marifer Veloz</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></span></li>
+      <li><span class="credits__what">Spaghetti carbonara</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Espaguetis_carbonara.jpg">Javier Somoza</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></span></li>
+      <li><span class="credits__what">Caprese salad</span><span class="credits__by"><a href="https://commons.wikimedia.org/wiki/File:Insalata_Caprese_The_Larder.jpg">Takeaway</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a></span></li>
+    </ul>
+    <p><a class="btn btn--fill" href="{% url 'home' %}">Back to the homepage</a></p>
+  </div>
+</main>
+{% endblock %}

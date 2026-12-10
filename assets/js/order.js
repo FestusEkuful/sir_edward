@@ -1,7 +1,7 @@
 /* Sir Edward's: online ordering on the menu page.
    The order is kept in this browser (localStorage) until it is placed. Placing it sends it
    to the ordering database (see supabase/setup.sql and assets/js/config.js), where it shows
-   up on the staff page, and takes the guest to their tracking page (track.html). */
+   up on the staff page, and takes the guest to their tracking page (/track/). */
 (function () {
   var DELIVERY_FEE = 3.5; // shown in the order panel; the fee charged is delivery_fee in the database's shop_settings
   var KEY = 'siredwards-order';
@@ -228,7 +228,7 @@
       if (res.error || !res.data || !res.data.token) throw res.error || new Error('no_token');
       order = {}; save();
       try { localStorage.setItem('siredwards-last-order', res.data.token); } catch (err) {}
-      window.location.href = 'track.html?o=' + encodeURIComponent(res.data.token);
+      window.location.href = '/track/?o=' + encodeURIComponent(res.data.token);
     }).catch(function (err) {
       submit.disabled = false; submit.innerHTML = label; render();
       problem(problems[err && err.message] || 'We couldn\'t place your order. Please try again, or' + callUs + '.');

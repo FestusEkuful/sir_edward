@@ -1,0 +1,20 @@
+/* The menu item form in the admin: the photo preview, and thumbnails in the list */
+.sx-thumb { display: block; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #1d1a18; }
+.sx-thumb--none { border: 1px dashed #bbb; background: transparent; }
+
+.sx-preview { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 18px; border-radius: 12px; background: #0f0d0c; max-width: 640px; }
+.sx-preview figure { margin: 0; }
+.sx-preview figcaption { margin-top: 8px; color: #c9c0b7; font-size: 12px; text-align: center; }
+.sx-plate { width: 260px; aspect-ratio: 1.72; border-radius: 50%; padding: 5.5% 6.5%; box-sizing: border-box;
+  background: radial-gradient(75% 80% at 50% 35%, #2e2622 0%, #1d1a18 55%, #0f0d0c 100%); box-shadow: 0 14px 24px -8px rgba(0,0,0,.75); }
+.sx-food { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.sx-food img { width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); transform: scale(var(--z, 1.15)); transform-origin: var(--pos, 50% 50%); }
+.sx-card { width: 220px; aspect-ratio: 16 / 11; border-radius: 12px; overflow: hidden; background: #1a1715; }
+.sx-card img { width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); }
+.sx-none { display: none; margin: 0; color: #c9c0b7; }
+.sx-preview[data-empty="1"] figure { display: none; }
+.sx-preview[data-empty="1"] .sx-none { display: block; }
+
+/* the slider's current value, next to it */
+.sx-value { margin-left: 10px; font-variant-numeric: tabular-nums; }
+input[type="range"] { vertical-align: middle; width: 240px; }

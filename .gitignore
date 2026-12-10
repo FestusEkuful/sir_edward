@@ -10,3 +10,11 @@ desktop.ini
 # never commit secrets (the site only needs the publishable key in assets/js/config.js)
 .env
 .env.*
+
+# Django and Python: the local database, uploaded photos, collected static files, the environment
+db.sqlite3
+media/
+staticfiles/
+.venv/
+__pycache__/
+*.pyc
