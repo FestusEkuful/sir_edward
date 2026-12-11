@@ -1,5 +1,13 @@
 {% extends "staff/panel.html" %}
+{% load static %}
 {# Staff sign-in (/staff/login/), and the page for an account with no staff role. #}
+
+{% block intro %}{% if not not_staff %}
+  <div class="door__intro">
+    <p class="door__line">Good food starts with a good team.</p>
+    <p class="door__sub">Sign in and keep today's orders moving.</p>
+  </div>
+{% endif %}{% endblock %}
 
 {% block panel %}
   {% if not_staff %}
@@ -9,14 +17,39 @@
     <form method="post" action="{% url 'staff-logout' %}">{% csrf_token %}<button class="btn btn--fill" type="submit">Sign in as someone else</button></form>
   </div>
   {% else %}
-  <form class="panel__box" method="post" action="{% url 'staff-login' %}">
+  <form class="panel__box panel__box--sign" method="post" action="{% url 'staff-login' %}">
     {% csrf_token %}
-    <h1>Staff sign in</h1>
-    {% if form.errors %}<p class="panel__error" role="alert">That username and password don't match. Try again, or ask the manager to reset your password.</p>{% endif %}
-    <div class="field"><label for="id_username">Username</label><input id="id_username" name="username" type="text" autocomplete="username" autocapitalize="none" value="{{ form.username.value|default:'' }}" required autofocus></div>
-    <div class="field"><label for="id_password">Password</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></div>
+    <div class="panel__head">
+      <p class="panel__eyebrow">Staff only</p>
+      <h1>Welcome back</h1>
+      <p>Sign in to see today's orders.</p>
+    </div>
+    {% if form.errors %}<p class="panel__error" role="alert" id="login-error">That username and password don't match. Try again, or ask the manager to reset your password.</p>{% endif %}
+    <div class="field">
+      <label for="id_username">Username</label>
+      <div class="field__box">
+        <svg class="i field__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M4.5 20c.8-3.6 3.8-5.75 7.5-5.75s6.7 2.15 7.5 5.75"/></svg>
+        <input id="id_username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username" value="{{ form.username.value|default:'' }}" required autofocus{% if form.errors %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+      </div>
+    </div>
+    <div class="field">
+      <label for="id_password">Password</label>
+      <div class="field__box field__box--pw">
+        <svg class="i field__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2"/></svg>
+        <input id="id_password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required{% if form.errors %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+        <button class="field__reveal" type="button" aria-controls="id_password" aria-pressed="false" aria-label="Show password" hidden>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="field__slash" d="M4 20L20 4"/></svg>
+        </button>
+      </div>
+      <details class="forgot">
+        <summary>Forgot your password?</summary>
+        <p>Ask the manager to set a new one for you. They can do it in a minute.</p>
+      </details>
+    </div>
     <input type="hidden" name="next" value="{{ next }}">
     <button class="btn btn--fill" type="submit" data-busy-label="Signing in…">Sign in</button>
   </form>
   {% endif %}
 {% endblock %}
+
+{% block scripts %}{% if not not_staff %}<script src="{% static 'js/staff-login.js' %}" defer></script>{% endif %}{% endblock %}
