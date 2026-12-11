@@ -16,7 +16,7 @@
     <div class="field"><label for="id_username">Username</label><input id="id_username" name="username" type="text" autocomplete="username" autocapitalize="none" value="{{ form.username.value|default:'' }}" required autofocus></div>
     <div class="field"><label for="id_password">Password</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></div>
     <input type="hidden" name="next" value="{{ next }}">
-    <button class="btn btn--fill" type="submit">Sign in</button>
+    <button class="btn btn--fill" type="submit" data-busy-label="Signing in…">Sign in</button>
   </form>
   {% endif %}
 {% endblock %}

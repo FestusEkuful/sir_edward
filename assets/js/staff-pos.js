@@ -71,6 +71,7 @@
   function total() { return subtotal() + (how() === 'delivery' ? FEE : 0); }
   function count() { return lines().reduce(function (n, id) { return n + cart[id]; }, 0); }
 
+  var placing = false;   // an order is on its way to the server
   function drawCart() {
     var ids = lines();
     $('[data-lines]').innerHTML = ids.length ? ids.map(function (id) {
@@ -91,9 +92,12 @@
     form.querySelectorAll('[data-fee-row]').forEach(function (el) { el.hidden = !delivery; });
     $('[data-fee]').textContent = money(FEE);
     $('[data-total]').textContent = money(total());
-    var n = count();
-    $('[data-place]').disabled = !n;
-    $('[data-place]').textContent = n ? 'Place order · ' + money(total()) : 'Place order';
+    var n = count(), place = $('[data-place]');
+    // while an order is being placed the button stays locked with its spinner, even if the cart is redrawn
+    place.disabled = !n || placing;
+    place.classList.toggle('is-busy', placing);
+    if (placing) { place.setAttribute('aria-busy', 'true'); place.innerHTML = '<span class="spinner" aria-hidden="true"></span>Placing…'; }
+    else { place.removeAttribute('aria-busy'); place.textContent = n ? 'Place order · ' + money(total()) : 'Place order'; }
     var fab = $('[data-cart-open]');
     fab.hidden = !n;
     $('[data-fab-text]').textContent = n + ' item' + (n === 1 ? '' : 's') + ' · ' + money(total());
@@ -175,6 +179,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (placing) return;
     var phone = channel() === 'phone';
     // the server checks all of this too; checking here saves a round trip
     if (lines().some(function (id) { return !sellable(byId[id]); })) return showError('Take off the items marked in red first.');
@@ -182,8 +187,8 @@
     if (phone && field('phone').value.replace(/\D/g, '').length < 5) return showError(MESSAGES.missing_phone[1], 'phone');
     if (how() === 'delivery' && !field('address').value.trim()) return showError(MESSAGES.missing_address[1], 'address');
 
-    var btn = $('[data-place]');
-    btn.disabled = true; btn.textContent = 'Placing…';
+    placing = true;
+    drawCart();
     S.post(body.placeUrl, {
       channel: channel(), how: how(),
       items: lines().map(function (id) { return { id: id, qty: cart[id] }; }),
@@ -202,7 +207,7 @@
       showError(m[1], m[0]);
     }).catch(function () {
       showError('Couldn\'t reach the server. Check the connection and try again: the order hasn\'t been placed.');
-    }).then(function () { drawCart(); });
+    }).then(function () { placing = false; drawCart(); });
   });
 
   // ------------------------------------------------------------------ on a phone: the order slides up

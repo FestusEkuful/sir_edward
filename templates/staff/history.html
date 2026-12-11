@@ -8,7 +8,7 @@
 {% block subheading %}{{ total }} order{{ total|pluralize }}{% if filters.period or filters.status or filters.q %} match{{ total|pluralize:"es," }}{% endif %}{% endblock %}
 
 {% block tools %}
-  <a class="sbtn" href="{% url 'staff-history-csv' %}{% querystring query %}">
+  <a class="sbtn" href="{% url 'staff-history-csv' %}{% querystring query %}" download>
     <svg class="i" aria-hidden="true"><use href="#i-download"></use></svg>Export CSV
   </a>
 {% endblock %}
@@ -23,7 +23,7 @@
   <input type="hidden" name="status" value="{{ filters.status }}">
   <div class="filters__right">
     <label class="visually-hidden" for="h-period">Period</label>
-    <select id="h-period" name="period" class="sselect" onchange="this.form.submit()">
+    <select id="h-period" name="period" class="sselect" onchange="this.form.requestSubmit()">
       {% for key, label in periods %}<option value="{{ key }}"{% if key == filters.period %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
     <div class="find">
@@ -31,7 +31,7 @@
       <label class="visually-hidden" for="h-find">Search orders</label>
       <input id="h-find" type="search" name="q" value="{{ filters.q }}" placeholder="Number, name or phone">
     </div>
-    <button class="sbtn" type="submit">Search</button>
+    <button class="sbtn" type="submit" data-busy-label="Searching…">Search</button>
   </div>
 </form>
 

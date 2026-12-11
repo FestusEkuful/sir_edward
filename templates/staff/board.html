@@ -34,7 +34,10 @@
 </section>
 
 <div class="board" data-board hidden>
-  <ul class="bstats" data-stats aria-label="Today so far"></ul>
+  {# grey placeholders until the first orders arrive; the script replaces them #}
+  <ul class="bstats" data-stats aria-label="Today so far">
+    {% for i in "1234" %}<li class="bstat" aria-hidden="true"><span class="skel" style="--sw: 58%"></span><span class="skel" style="--sw: 44px; --sh: 26px"></span></li>{% endfor %}
+  </ul>
 
   <div class="btabs" role="group" aria-label="Show orders">
     {% for key, label in board.tabs %}
@@ -42,7 +45,17 @@
     {% endfor %}
   </div>
 
-  <div class="ogrid" data-list aria-live="polite"></div>
+  <div class="ogrid" data-list aria-live="polite">
+    <p class="visually-hidden">Loading orders…</p>
+    {% for i in "123456" %}
+    <div class="oc oc--skel" aria-hidden="true">
+      <span class="skel" style="--sw: 34%; --sh: 14px"></span>
+      <span class="skel" style="--sw: 62%; --sh: 20px"></span>
+      <div class="oc__body"><span class="skel oc__photo"></span><span class="oc__list"><span class="skel"></span><span class="skel" style="--sw: 70%"></span><span class="skel" style="--sw: 48%"></span></span></div>
+      <span class="skel" style="--sh: 42px; border-radius: 12px"></span>
+    </div>
+    {% endfor %}
+  </div>
 </div>
 
 <!-- one order in full: opened from a card -->

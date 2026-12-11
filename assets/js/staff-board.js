@@ -124,6 +124,10 @@
 
   // ------------------------------------------------------------------ the cards
   var orders = [], seen = null, lastStatus = null, poller = null, ticker = null;
+  var loaded = false;   // until the first orders arrive, the page's grey placeholders stay
+  // order id -> the stage it's being moved to, while that's saving. Kept here rather than on the
+  // button, because the board redraws every few seconds: the spinner has to survive that.
+  var pending = {};
   var query = '', openId = null;
   var drawer = $('[data-drawer]');
 
@@ -161,20 +165,29 @@
       icon('clock') + '<span>' + (mins(t) < 1 ? 'Just now' : ago(t) + ' ago') + '</span>' + (isLate ? '<b>Late</b>' : '') + '</span>';
   }
 
+  // a button that moves the order on; while a move of this order is saving, every such button
+  // is off and the one that was tapped shows a spinner
+  function moveButton(o, cls, to, label) {
+    var saving = pending[o.id], on = saving === to;
+    return '<button class="sbtn' + (cls ? ' ' + cls : '') + (on ? ' is-busy' : '') + '" type="button" ' +
+      (to === 'cancelled' ? 'data-cancel' : 'data-to="' + to + '"') + (saving ? ' disabled' : '') + (on ? ' aria-busy="true"' : '') + '>' +
+      (on ? '<span class="spinner" aria-hidden="true"></span>' : '') + label + '</button>';
+  }
+
   // the card's buttons: the next stage (dark), cancel (outlined) when allowed; finished orders show how they ended
   function actions(o) {
     if (isFinished(o)) {
       return '<div class="oc__actions"><span class="oc__done oc__done--' + o.status + '">' + (o.status === 'cancelled' ? icon('close') : icon('check')) + finishedWord(o) + '</span></div>';
     }
     var n = next(o), out = '';
-    if (n && can(o, n[0])) out += '<button class="sbtn sbtn--primary" type="button" data-to="' + n[0] + '">' + n[1] + '</button>';
+    if (n && can(o, n[0])) out += moveButton(o, 'sbtn--primary', n[0], n[1]);
     if (VIEW === 'deliveries') {
       out += '<div class="oc__pair">' +
         (o.phone ? '<a class="sbtn" href="' + telLink(o) + '">' + icon('phone') + 'Call</a>' : '') +
         (o.lat != null || o.address ? '<a class="sbtn" href="' + mapUrl(o) + '" target="_blank" rel="noopener">' + icon('pin') + 'Map</a>' : '') +
       '</div>';
     } else if (can(o, 'cancelled') && VIEW === 'orders') {
-      out += '<button class="sbtn" type="button" data-cancel>Cancel order</button>';
+      out += moveButton(o, '', 'cancelled', 'Cancel order');
     }
     return out ? '<div class="oc__actions">' + out + '</div>' : '';
   }
@@ -228,9 +241,9 @@
         : '') +
       '<h3>History</h3><ol class="d-history">' + events + '</ol>' +
       '<div class="d-actions">' +
-        (n && can(o, n[0]) ? '<button class="sbtn sbtn--primary" type="button" data-to="' + n[0] + '">' + n[1] + '</button>' : '') +
-        (can(o, b) ? '<button class="sbtn" type="button" data-to="' + b + '">' + (o.status === 'cancelled' ? 'Restore order' : isFinished(o) ? 'Reopen' : 'Back a step') + '</button>' : '') +
-        (can(o, 'cancelled') ? '<button class="sbtn sbtn--danger" type="button" data-cancel>Cancel order</button>' : '') +
+        (n && can(o, n[0]) ? moveButton(o, 'sbtn--primary', n[0], n[1]) : '') +
+        (can(o, b) ? moveButton(o, '', b, o.status === 'cancelled' ? 'Restore order' : isFinished(o) ? 'Reopen' : 'Back a step') : '') +
+        (can(o, 'cancelled') ? moveButton(o, 'sbtn--danger', 'cancelled', 'Cancel order') : '') +
       '</div></div>';
   }
 
@@ -304,6 +317,10 @@
   };
 
   function draw() {
+    if (!loaded) {
+      document.querySelectorAll('[data-tab]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); });
+      return;
+    }
     var mine = orders.filter(view.keep);
     var active = mine.filter(function (o) { return !isFinished(o); });
 
@@ -345,22 +362,30 @@
 
   function startOfToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); }
 
-  var busy = false;
+  // one request at a time. Asked again while one is on its way (a poll, or a change just saved),
+  // another follows straight after it, and the older answer is dropped unshown: it may be from
+  // before the change.
+  var inflight = null, queued = null;
   function load() {
-    if (busy) return Promise.resolve();
-    busy = true;
-    return fetch(ORDERS_URL + '?since=' + encodeURIComponent(startOfToday()), { headers: { Accept: 'application/json' } })
+    if (inflight) {
+      if (!queued) queued = inflight.then(function () { queued = null; return load(); });
+      return queued;
+    }
+    inflight = fetch(ORDERS_URL + '?since=' + encodeURIComponent(startOfToday()), { headers: { Accept: 'application/json' } })
       .then(function (res) {
         if (res.status === 401 || res.status === 403) { S.signedOut(); return; }
         if (!res.ok) throw new Error('http_' + res.status);
         return res.json().then(function (data) {
           live('up');
+          if (queued) return;
           orders = data.orders || [];
+          loaded = true;
           draw();
         });
       })
       .catch(function () { live('down'); })
-      .then(function () { busy = false; });
+      .then(function () { inflight = null; });
+    return inflight;
   }
 
   function live(state) {
@@ -397,18 +422,27 @@
       return;
     }
     var to = act.hasAttribute('data-cancel') ? 'cancelled' : act.dataset.to;
+    if (pending[id]) return;
     if (to === 'cancelled' && !window.confirm('Cancel order #' + id + '? The customer will see it as cancelled on their tracking page.')) return;
-    el.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+    pending[id] = to;
+    draw();
+    var done = function () { delete pending[id]; draw(); };
     S.post(MOVE_URL.replace('/0/', '/' + id + '/'), { status: to }).then(function (r) {
-      if (r.ok) return load();
+      if (r.ok) {
+        // the answer is the order as it is now: show it straight away, then catch up on the rest
+        var i = orders.indexOf(byId(id));
+        if (i !== -1 && r.body.order) orders[i] = r.body.order;
+        done();
+        return load();
+      }
       if (r.body.error === 'not_allowed') {
         // someone else moved it on meanwhile: show the board as it is now
         S.toast('Order #' + id + ' has just been changed by someone else. The board is up to date again.');
-        return load();
+        return load().then(done);
       }
       throw new Error(r.body.error || 'http_' + r.status);
     }).catch(function () {
-      el.querySelectorAll('button').forEach(function (x) { x.disabled = false; });
+      done();
       S.toast('Couldn\'t update order #' + id + '. Check the connection and try again.');
     });
   });

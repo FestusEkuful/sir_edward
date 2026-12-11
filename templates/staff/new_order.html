@@ -18,7 +18,7 @@
   <section class="pos__menu" aria-label="Menu">
     <div class="queue">
       <h2 class="queue__title">In progress <b data-queue-n></b></h2>
-      <div class="queue__list" data-queue><p class="queue__empty">Loading…</p></div>
+      <div class="queue__list" data-queue><span class="visually-hidden">Loading…</span>{% for i in "123" %}<span class="qcard qcard--skel" aria-hidden="true"><span class="skel" style="--sw: 55%; --sh: 14px"></span><span class="skel" style="--sw: 80%"></span></span>{% endfor %}</div>
       <a class="queue__all" href="{% url 'staff-orders-board' %}">Board <svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
     </div>
 
