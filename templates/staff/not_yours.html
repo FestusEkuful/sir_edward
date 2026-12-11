@@ -1,0 +1,10 @@
+{% extends "staff/shell.html" %}
+{# A screen this person's roles don't open (staff/roles.py PAGES): the sidebar shows the ones they can. #}
+{% block title %}Not for your role{% endblock %}
+{% block heading %}Not for your role{% endblock %}
+{% block content %}
+<div class="empty-state">
+  <p>This screen isn't part of your role{% if roles|length > 1 %}s{% endif %} ({{ role_line }}). Pick one of yours from the menu{% if nav %}, or go to <a href="{{ nav.0.url }}">{{ nav.0.label }}</a>{% endif %}.</p>
+  <p>If you need it, ask the manager to add the role to your account.</p>
+</div>
+{% endblock %}

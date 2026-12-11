@@ -1,0 +1,61 @@
+{% extends "staff/shell.html" %}
+{% load static %}
+{% comment %} A live board (staff/views.py BOARDS): Orders for front of house, Kitchen, or Deliveries.
+   Same page, same script (js/staff-board.js): figures for the day across the top, a tab for each
+   stage with its count, and the orders as cards. Tapping a card's menu opens the whole order.
+{% endcomment %}
+
+{% block title %}{{ board.title }}{% endblock %}
+{% block body_class %}board-page board-page--{{ board.view }}{% endblock %}
+{% block body_data %}data-view="{{ board.view }}" data-orders-url="{% url 'staff-orders' %}" data-move-url="{% url 'staff-move' 0 %}" data-login-url="{% url 'staff-login' %}"{% endblock %}
+{% block heading %}{{ board.title }}{% endblock %}
+{% block subheading %}{{ board.subtitle }}{% endblock %}
+
+{% block tools %}
+  <div class="find">
+    <svg class="i" aria-hidden="true"><use href="#i-search"></use></svg>
+    <label class="visually-hidden" for="s-find">Find an order</label>
+    <input id="s-find" type="search" placeholder="{% if board.view == 'kitchen' %}Order number{% else %}Number, name or phone{% endif %}" autocomplete="off" data-find>
+  </div>
+  <span class="live" data-live>Connecting…</span>
+  <button class="sbtn sbtn--icon" type="button" data-sound aria-pressed="true" title="Sound on" aria-label="Sound on">
+    <svg class="i" aria-hidden="true"><use href="#i-sound"></use></svg>
+  </button>
+{% endblock %}
+
+{% block content %}
+<section class="start" data-start hidden aria-labelledby="start-h">
+  <div class="start__box">
+    <span class="start__icon" aria-hidden="true"><svg class="i"><use href="#i-{{ board.view }}"></use></svg></span>
+    <h2 id="start-h">{% if board.view == 'kitchen' %}Ready to cook?{% elif board.view == 'deliveries' %}Ready to deliver?{% else %}Ready for orders?{% endif %}</h2>
+    <p>Tap below to turn on the sound{% if board.view == 'kitchen' %} for new tickets{% elif board.view == 'deliveries' %} for orders ready to go{% else %} for new orders{% endif %}. Keep this page open; the screen will stay on.</p>
+    <button class="sbtn sbtn--primary sbtn--block" type="button" data-start-btn>Start</button>
+  </div>
+</section>
+
+<div class="board" data-board hidden>
+  <ul class="bstats" data-stats aria-label="Today so far"></ul>
+
+  <div class="btabs" role="group" aria-label="Show orders">
+    {% for key, label in board.tabs %}
+    <button class="btab" type="button" data-tab="{{ key }}" aria-pressed="false">{{ label }} <span data-n></span></button>
+    {% endfor %}
+  </div>
+
+  <div class="ogrid" data-list aria-live="polite"></div>
+</div>
+
+<!-- one order in full: opened from a card -->
+<dialog class="drawer" data-drawer aria-labelledby="d-title">
+  <div class="drawer__head">
+    <h2 id="d-title" data-d-title></h2>
+    <button class="icon-btn" type="button" aria-label="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+  </div>
+  <div class="drawer__body" data-d-body></div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/staff-common.js' %}" defer></script>
+<script src="{% static 'js/staff-board.js' %}" defer></script>
+{% endblock %}

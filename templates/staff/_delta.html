@@ -1,0 +1,3 @@
+{# The change on a dashboard tile against the period before (staff/stats.py _delta): up is good for every figure that uses it. #}
+{% if delta is not None %}<p class="delta {% if delta > 0 %}delta--up{% elif delta < 0 %}delta--down{% endif %}"><span aria-hidden="true">{% if delta > 0 %}▲{% elif delta < 0 %}▼{% else %}●{% endif %}</span> {% if delta > 0 %}+{% endif %}{{ delta }}% <span class="delta__vs">vs {{ compared_with }}</span></p>
+{% else %}<p class="delta delta--none">Nothing to compare with {{ compared_with }}</p>{% endif %}

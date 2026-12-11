@@ -96,8 +96,10 @@ class SignInTests(StaffTestCase):
         client = Client()
         self.assertEqual(client.get(reverse('staff-login')).status_code, 200)
         response = client.post(reverse('staff-login'), {'username': 'ama', 'password': 'pass-1234'})
-        self.assertRedirects(response, reverse('staff-board'))
-        board = client.get(reverse('staff-board'))
+        self.assertRedirects(response, reverse('staff-board'), fetch_redirect_response=False)
+        # /staff/ sends front of house to their orders board
+        self.assertRedirects(client.get(reverse('staff-board')), reverse('staff-orders-board'))
+        board = client.get(reverse('staff-orders-board'))
         self.assertContains(board, 'Ama')
         self.assertContains(board, 'data-orders-url')
         response = client.post(reverse('staff-logout'))
@@ -272,7 +274,7 @@ class WrongPasswordTests(StaffTestCase):
         # now even the right password is refused, from there
         self.assertEqual(self.sign_in('pass-1234').status_code, 429)
         # but not from somewhere else: a stranger's wrong guesses don't lock the staff out
-        self.assertRedirects(self.sign_in('pass-1234', ip='198.51.100.7'), reverse('staff-board'))
+        self.assertRedirects(self.sign_in('pass-1234', ip='198.51.100.7'), reverse('staff-board'), fetch_redirect_response=False)
 
     def test_admin_sign_in_counts_too(self):
         User.objects.create_superuser('owner', password='pass-1234')
@@ -297,4 +299,246 @@ class WrongPasswordTests(StaffTestCase):
         from axes.models import AccessAttempt
         attempt = AccessAttempt.objects.get(username='ama')
         client.post(reverse('admin:axes_accessattempt_delete', args=[attempt.pk]), {'post': 'yes'})
-        self.assertRedirects(self.sign_in('pass-1234'), reverse('staff-board'))
+        self.assertRedirects(self.sign_in('pass-1234'), reverse('staff-board'), fetch_redirect_response=False)
+
+
+class ScreenTests(StaffTestCase):
+    """Who lands where, and who may open what (PAGES in staff/roles.py)."""
+
+    def test_each_role_lands_on_its_own_screen(self):
+        owner = User.objects.create_superuser('owner', password='pass-1234')
+        for user, page in ((self.person('foh', FRONT_OF_HOUSE), 'staff-orders-board'),
+                           (self.person('cook', KITCHEN), 'staff-kitchen'),
+                           (self.person('driver', DRIVER), 'staff-deliveries'),
+                           (self.person('boss', MANAGER), 'staff-dashboard'),
+                           (owner, 'staff-dashboard')):
+            response = self.signed_in(user).get(reverse('staff-board'))
+            self.assertRedirects(response, reverse(page), fetch_redirect_response=False)
+
+    def test_screens_check_the_role_on_the_server(self):
+        allowed = {
+            FRONT_OF_HOUSE: {'staff-orders-board', 'staff-new-order'},
+            KITCHEN: {'staff-kitchen'},
+            DRIVER: {'staff-deliveries'},
+            MANAGER: {'staff-dashboard', 'staff-orders-board', 'staff-new-order', 'staff-kitchen',
+                      'staff-deliveries', 'staff-history', 'staff-history-csv'},
+        }
+        every = allowed[MANAGER]
+        for role, mine in allowed.items():
+            client = self.signed_in(self.person(role.lower().replace(' ', '-'), role))
+            for page in every:
+                response = client.get(reverse(page))
+                self.assertEqual(response.status_code, 200 if page in mine else 403, f'{role} opening {page}')
+                if page not in mine and not page.endswith('csv'):
+                    self.assertContains(response, 'Not for your role', status_code=403)
+
+    def test_sidebar_lists_only_your_screens(self):
+        page = self.signed_in(self.person('cook', KITCHEN)).get(reverse('staff-kitchen'))
+        self.assertContains(page, f'href="{reverse("staff-kitchen")}"')
+        self.assertNotContains(page, f'href="{reverse("staff-new-order")}"')
+        self.assertNotContains(page, reverse('admin:menu_menuitem_changelist'))  # no admin links either
+        boss = self.person('boss', MANAGER, is_staff=True)
+        page = self.signed_in(boss).get(reverse('staff-dashboard'))
+        self.assertContains(page, f'href="{reverse("staff-history")}"')
+        self.assertContains(page, reverse('admin:menu_menuitem_changelist'))
+
+    def test_screens_need_signing_in(self):
+        for page in ('staff-dashboard', 'staff-kitchen', 'staff-history-csv'):
+            response = Client().get(reverse(page))
+            self.assertRedirects(response, reverse('staff-login') + '?next=' + reverse(page))
+
+    def test_no_template_comment_leaks_onto_a_page(self):
+        # Django's {# #} only works on one line: a longer one is printed as page text
+        client = self.signed_in(User.objects.create_superuser('owner', password='pass-1234'))
+        for page in ('staff-dashboard', 'staff-orders-board', 'staff-new-order', 'staff-kitchen',
+                     'staff-deliveries', 'staff-history'):
+            response = client.get(reverse(page))
+            self.assertNotContains(response, '{#')
+            self.assertNotContains(response, '#}')
+        self.assertNotContains(Client().get(reverse('staff-login')), '{#')
+
+    def test_board_shows_its_own_stages(self):
+        page = self.signed_in(self.person('cook', KITCHEN)).get(reverse('staff-kitchen'))
+        self.assertContains(page, 'data-view="kitchen"')
+        self.assertContains(page, 'data-tab="preparing"')
+        self.assertNotContains(page, 'data-tab="new"')
+
+
+class ContactDetailsTests(StaffTestCase):
+    """Customers' phone numbers and addresses go only to those who need them."""
+
+    def contact(self, user):
+        delivery = make_order(S.READY)
+        Order.objects.filter(pk=delivery.pk).update(address='12 Ring Road')
+        collection = make_order(S.READY, Order.Fulfilment.COLLECTION)
+        orders = {o['id']: o for o in self.signed_in(user).get(reverse('staff-orders')).json()['orders']}
+        return ((orders[delivery.pk]['phone'], orders[delivery.pk]['address']),
+                (orders[collection.pk]['phone'], orders[collection.pk]['address']))
+
+    def test_front_of_house_and_managers_see_them(self):
+        for role in (FRONT_OF_HOUSE, MANAGER):
+            delivery, collection = self.contact(self.person(role, role))
+            self.assertEqual(delivery, ('024 123 4567', '12 Ring Road'))
+            self.assertEqual(collection[0], '024 123 4567')
+
+    def test_drivers_see_them_for_deliveries_only(self):
+        delivery, collection = self.contact(self.person('driver', DRIVER))
+        self.assertEqual(delivery, ('024 123 4567', '12 Ring Road'))
+        self.assertEqual(collection, (None, None))
+
+    def test_the_kitchen_does_not(self):
+        delivery, collection = self.contact(self.person('cook', KITCHEN))
+        self.assertEqual((delivery, collection), ((None, None), (None, None)))
+
+
+class StaffOrderTests(StaffTestCase):
+    """New order: front of house takes phone and walk-in orders (orders/services.py place_staff_order)."""
+
+    def setUp(self):
+        from menu.models import Category, MenuItem
+        food = Category.objects.create(name='Mains')
+        bar = Category.objects.create(name='Bar', section=Category.DRINKS, online_ordering=False)
+        MenuItem.objects.create(category=food, name='Jollof', slug='jollof', price=Decimal('10.00'))
+        MenuItem.objects.create(category=food, name='Banku', slug='banku', price=Decimal('8.00'), available=False)
+        MenuItem.objects.create(category=bar, name='Palm wine', slug='palm-wine', price=Decimal('5.00'))
+        self.foh = self.person('foh', FRONT_OF_HOUSE, first_name='Kofi')
+
+    def place(self, data, user=None, client=None):
+        client = client or self.signed_in(user or self.foh)
+        body = {'channel': 'walk_in', 'how': 'collection', 'items': [{'id': 'jollof', 'qty': 2}], **data}
+        return client.post(reverse('staff-place'), json.dumps(body), content_type='application/json')
+
+    def test_walk_in_needs_no_name_or_phone_and_goes_straight_to_the_kitchen(self):
+        response = self.place({'items': [{'id': 'jollof', 'qty': 2, 'price': '0.01'}]})
+        self.assertEqual(response.status_code, 201)
+        order = Order.objects.get(pk=response.json()['order']['id'])
+        self.assertEqual((order.status, order.channel, order.customer_name, order.phone),
+                         (S.CONFIRMED, Order.Channel.WALK_IN, 'Walk-in', ''))
+        self.assertEqual(order.total, Decimal('20.00'))  # the menu's price, not the one sent
+        events = list(order.events.values_list('status', 'by_name'))
+        self.assertEqual(events, [(S.NEW, 'Kofi'), (S.CONFIRMED, 'Kofi')])
+
+    def test_phone_orders_need_a_name_and_a_number(self):
+        self.assertEqual(self.place({'channel': 'phone'}).json(), {'error': 'missing_name'})
+        self.assertEqual(self.place({'channel': 'phone', 'name': 'Ama', 'phone': '12'}).json(), {'error': 'missing_phone'})
+        response = self.place({'channel': 'phone', 'name': 'Ama', 'phone': '024 123 4567'})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Order.objects.get().channel, Order.Channel.PHONE)
+
+    def test_phone_delivery_needs_an_address_and_adds_the_fee(self):
+        data = {'channel': 'phone', 'how': 'delivery', 'name': 'Ama', 'phone': '024 123 4567'}
+        self.assertEqual(self.place(data).json(), {'error': 'missing_address'})
+        response = self.place({**data, 'address': '12 Ring Road', 'time': '19:30'})
+        self.assertEqual(response.status_code, 201)
+        order = Order.objects.get()
+        self.assertEqual((order.delivery_fee, order.total, order.wanted_time.hour), (Decimal('3.50'), Decimal('23.50'), 19))
+
+    def test_walk_ins_are_not_delivered(self):
+        self.assertEqual(self.place({'how': 'delivery', 'address': 'x'}).json(), {'error': 'bad_request'})
+
+    def test_restaurant_only_items_are_for_walk_ins(self):
+        drink = {'items': [{'id': 'palm-wine', 'qty': 1}]}
+        self.assertEqual(self.place(drink).status_code, 201)
+        phone = {**drink, 'channel': 'phone', 'name': 'Ama', 'phone': '024 123 4567'}
+        self.assertEqual(self.place(phone).json(), {'error': 'unknown_item'})
+
+    def test_sold_out_items_cannot_be_ordered(self):
+        self.assertEqual(self.place({'items': [{'id': 'banku', 'qty': 1}]}).json(), {'error': 'unknown_item'})
+
+    def test_no_limit_on_orders_per_phone_number(self):
+        data = {'channel': 'phone', 'name': 'Ama', 'phone': '024 123 4567'}
+        for _ in range(5):
+            self.assertEqual(self.place(data).status_code, 201)
+
+    def test_only_front_of_house_and_managers_place_orders(self):
+        response = self.place({}, user=self.person('cook', KITCHEN))
+        self.assertEqual((response.status_code, response.json()), (403, {'error': 'not_allowed'}))
+        self.assertEqual(self.place({}, user=self.person('boss', MANAGER)).status_code, 201)
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_needs_the_csrf_token(self):
+        client = self.signed_in(self.foh, enforce_csrf_checks=True)
+        self.assertEqual(self.place({}, client=client).status_code, 403)
+        self.assertFalse(Order.objects.exists())
+
+    def test_new_order_screen_lists_the_menu(self):
+        page = self.signed_in(self.foh).get(reverse('staff-new-order'))
+        self.assertContains(page, '"walk_in_only": true')  # the palm wine
+        self.assertContains(page, 'Jollof')
+
+
+class DashboardTests(StaffTestCase):
+    """The manager's numbers (staff/stats.py), worked out at a fixed time: 2 p.m. today."""
+
+    def setUp(self):
+        from datetime import datetime, time
+        self.now = timezone.make_aware(datetime.combine(timezone.localdate(), time(14)))
+
+    def order(self, status, total, at, phone='024 123 4567', channel=Order.Channel.ONLINE):
+        order = Order.objects.create(status=status, fulfilment=Order.Fulfilment.COLLECTION, channel=channel,
+                                     customer_name='Ama', phone=phone, subtotal=total, delivery_fee=0, total=total)
+        Order.objects.filter(pk=order.pk).update(created_at=at)
+        return order
+
+    def test_figures(self):
+        from . import stats
+        hour = timedelta(hours=1)
+        self.order(S.COMPLETED, Decimal('13.50'), self.now - 2 * hour)
+        self.order(S.COMPLETED, Decimal('20.00'), self.now - hour, phone='+233 24 123 4567', channel=Order.Channel.PHONE)
+        self.order(S.CANCELLED, Decimal('50.00'), self.now - hour)
+        self.order(S.NEW, Decimal('10.00'), self.now - hour, phone='020 000 0000')
+        self.order(S.COMPLETED, Decimal('10.00'), self.now - timedelta(days=1) - hour)  # yesterday, earlier in the day
+        self.order(S.COMPLETED, Decimal('99.00'), self.now - timedelta(days=1) + hour)  # yesterday, after this time
+
+        data = stats.dashboard('today', now=self.now)
+        f = data['figures']
+        self.assertEqual(f['takings'], Decimal('33.50'))        # completed only
+        self.assertEqual((f['orders'], f['completed'], f['cancelled']), (3, 2, 1))
+        self.assertEqual(f['average'], Decimal('16.75'))
+        self.assertEqual(f['customers'], 2)                     # the same number written two ways counts once
+        self.assertEqual(data['deltas']['takings'], 235)        # 33.50 against yesterday's 10.00 by 2 p.m.
+        self.assertEqual(data['live']['new'], 1)
+        self.assertEqual(sum(b['takings'] for b in data['chart']['bars']), Decimal('33.50'))
+        phone = next(row for row in data['channels']['channel'] if row['label'] == 'Phone')
+        self.assertEqual((phone['n'], phone['pct']), (1, 33))
+
+    def test_prep_time_runs_from_confirmed_to_ready(self):
+        from . import stats
+        order = self.order(S.READY, Decimal('10'), self.now - timedelta(hours=1))
+        for status, minutes in ((S.CONFIRMED, 50), (S.READY, 38)):
+            event = OrderEvent.objects.create(order=order, status=status)
+            OrderEvent.objects.filter(pk=event.pk).update(at=self.now - timedelta(minutes=minutes))
+        self.assertEqual(stats.dashboard('today', now=self.now)['figures']['prep_minutes'], 12)
+
+    def test_page(self):
+        make_order(S.COMPLETED)
+        page = self.signed_in(self.person('boss', MANAGER)).get(reverse('staff-dashboard'), {'period': '7d'})
+        self.assertContains(page, 'Total revenue')
+        self.assertContains(page, '$13.50')
+        self.assertContains(page, 'aria-current="page">7 days')
+
+
+class HistoryTests(StaffTestCase):
+    def setUp(self):
+        self.client = self.signed_in(self.person('boss', MANAGER))
+
+    def test_search_and_filters(self):
+        ama = make_order(S.COMPLETED)
+        Order.objects.create(status=S.NEW, fulfilment=Order.Fulfilment.COLLECTION, customer_name='Kwame',
+                             phone='055 555 5555', subtotal=1, delivery_fee=0, total=1)
+        found = lambda **q: [o.pk for o in self.client.get(reverse('staff-history'), q).context['page'].object_list]
+        self.assertEqual(len(found()), 2)
+        self.assertEqual(found(q='0241234567'), [ama.pk])       # typed without the spaces it was saved with
+        self.assertEqual(found(q=f'#{ama.pk}'), [ama.pk])
+        self.assertEqual(found(q='kwa', status='completed'), [])
+        self.assertEqual(found(status='active'), [Order.objects.get(customer_name='Kwame').pk])
+
+    def test_csv_export_cannot_carry_spreadsheet_formulas(self):
+        order = make_order(S.COMPLETED)
+        Order.objects.filter(pk=order.pk).update(customer_name='=HYPERLINK("http://bad.example")')
+        response = self.client.get(reverse('staff-history-csv'))
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8')
+        text = response.content.decode('utf-8-sig')
+        self.assertIn(f'{order.pk},', text)
+        self.assertIn("'=HYPERLINK", text)
+        self.assertNotIn(',=HYPERLINK', text)

@@ -41,6 +41,12 @@ class Order(models.Model):
         DELIVERY = 'delivery', 'Delivery'
         COLLECTION = 'collection', 'Collection'
 
+    class Channel(models.TextChoices):
+        """How the order reached us: the menu page, or staff taking it on the phone or at the counter."""
+        ONLINE = 'online', 'Online'
+        PHONE = 'phone', 'Phone'
+        WALK_IN = 'walk_in', 'Walk-in'
+
     # the id is the order number customers see; numbering starts at 1001 (migration 0002)
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False,
         help_text='The private part of the customer\'s tracking link.')
@@ -48,9 +54,11 @@ class Order(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW, db_index=True)
     fulfilment = models.CharField(max_length=12, choices=Fulfilment.choices)
+    channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.ONLINE, db_index=True)
 
     customer_name = models.CharField(max_length=80)
-    phone = models.CharField(max_length=30, db_index=True)
+    phone = models.CharField(max_length=30, blank=True, db_index=True,
+        help_text='Empty only for walk-in customers who didn\'t give one.')
     address = models.CharField(max_length=300, blank=True)
     lat = models.FloatField(null=True, blank=True)
     lng = models.FloatField(null=True, blank=True)

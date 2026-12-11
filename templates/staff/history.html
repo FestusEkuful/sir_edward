@@ -1,0 +1,72 @@
+{% extends "staff/shell.html" %}
+{% comment %} All orders (/staff/history/): every order, filtered by status, period and a search, 25 a page,
+   or downloaded as a CSV file with the same filters. Each number opens the order in the admin.
+{% endcomment %}
+
+{% block title %}All orders{% endblock %}
+{% block heading %}All orders{% endblock %}
+{% block subheading %}{{ total }} order{{ total|pluralize }}{% if filters.period or filters.status or filters.q %} match{{ total|pluralize:"es," }}{% endif %}{% endblock %}
+
+{% block tools %}
+  <a class="sbtn" href="{% url 'staff-history-csv' %}{% querystring query %}">
+    <svg class="i" aria-hidden="true"><use href="#i-download"></use></svg>Export CSV
+  </a>
+{% endblock %}
+
+{% block content %}
+<form class="filters" method="get" action="">
+  <nav class="seg seg--links" aria-label="Status">
+    {% for key, label in tabs %}
+    <a href="{% querystring query status=key|default:None %}"{% if key == filters.status %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <input type="hidden" name="status" value="{{ filters.status }}">
+  <div class="filters__right">
+    <label class="visually-hidden" for="h-period">Period</label>
+    <select id="h-period" name="period" class="sselect" onchange="this.form.submit()">
+      {% for key, label in periods %}<option value="{{ key }}"{% if key == filters.period %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <div class="find">
+      <svg class="i" aria-hidden="true"><use href="#i-search"></use></svg>
+      <label class="visually-hidden" for="h-find">Search orders</label>
+      <input id="h-find" type="search" name="q" value="{{ filters.q }}" placeholder="Number, name or phone">
+    </div>
+    <button class="sbtn" type="submit">Search</button>
+  </div>
+</form>
+
+<div class="table-card">
+  {% if page.object_list %}
+  <table class="otable">
+    <thead>
+      <tr><th scope="col">Order</th><th scope="col">Placed</th><th scope="col">Customer</th><th scope="col">Came in</th><th scope="col">Items</th><th scope="col" class="num">Total</th><th scope="col">Status</th></tr>
+    </thead>
+    <tbody>
+      {% for o in page.object_list %}
+      <tr>
+        <td data-label="Order"><a class="otable__no" href="{% url 'admin:orders_order_change' o.pk %}">#{{ o.number }}</a></td>
+        <td data-label="Placed"><time datetime="{{ o.created_at|date:'c' }}">{{ o.created_at|date:"j M, H:i" }}</time></td>
+        <td data-label="Customer">{{ o.customer_name }}{% if o.phone %}<small>{{ o.phone }}</small>{% endif %}</td>
+        <td data-label="Came in">{{ o.get_channel_display }}<small>{{ o.get_fulfilment_display }}</small></td>
+        <td data-label="Items" class="otable__items">{% for i in o.items.all %}{{ i.qty }}× {{ i.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        <td data-label="Total" class="num">${{ o.total|floatformat:"2g" }}</td>
+        <td data-label="Status"><span class="pill pill--{{ o.status }}">{{ o.get_status_display }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="card__empty">No orders match. Try another status or period, or clear the search.</p>
+  {% endif %}
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  <p>Page {{ page.number }} of {{ page.paginator.num_pages }}</p>
+  <div class="pager__links">
+    {% if page.has_previous %}<a class="sbtn sbtn--sm" href="{% querystring query page=page.previous_page_number %}" rel="prev">Newer</a>{% endif %}
+    {% if page.has_next %}<a class="sbtn sbtn--sm" href="{% querystring query page=page.next_page_number %}" rel="next">Older</a>{% endif %}
+  </div>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,111 @@
+{% load static %}<!doctype html>
+{% comment %}
+The frame for every signed-in staff screen: a floating sidebar (only the screens this person's
+roles open, from staff/roles.py PAGES) and a header card with the page title, the page's own
+tools, the new-orders bell and who's signed in. On an upright tablet the sidebar shrinks to
+icons; on a phone it becomes a bar along the bottom.
+{% endcomment %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{% endblock %} | Sir Edward's Staff</title>
+<meta name="theme-color" content="#f4f4f5">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'css/staff.css' %}">
+</head>
+<body class="staff app {% block body_class %}{% endblock %}" {% block body_data %}{% endblock %}>
+{% include "staff/icons.html" %}
+<a class="skip" href="#main">Skip to content</a>
+
+<aside class="side">
+  <a class="side__brand" href="{% url 'staff-board' %}" aria-label="Sir Edward's staff: home">
+    <span class="side__mark" aria-hidden="true"><svg class="i"><use href="#i-plate"></use></svg></span>
+    <span class="side__name">Sir Edward's</span>
+  </a>
+
+  <p class="side__group">Restaurant</p>
+  <div class="side__store">
+    <img src="{% static 'images/photos/dining-room-500.jpg' %}" alt="" width="40" height="40">
+    <span><b>Sir Edward's</b><small>Staff workspace</small></span>
+  </div>
+
+  <nav class="side__nav" aria-label="Staff screens">
+    <p class="side__group">Menu</p>
+    {% for item in nav %}
+    <a class="side__link" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %} title="{{ item.label }}">
+      <svg class="i" aria-hidden="true"><use href="#i-{{ item.name|cut:'staff-'|cut:'-board' }}"></use></svg>
+      <span class="side__label">{{ item.label }}</span>
+    </a>
+    {% endfor %}
+    {% if user.is_staff %}
+    {# managers run the menu, the staff accounts and the delivery fee in the admin panel #}
+    <p class="side__group side__group--manage">Others</p>
+    <a class="side__link side__link--manage" href="{% url 'admin:menu_menuitem_changelist' %}" title="Edit the menu">
+      <svg class="i" aria-hidden="true"><use href="#i-menu"></use></svg><span class="side__label">Edit the menu</span>
+    </a>
+    <a class="side__link side__link--manage" href="{% url 'admin:auth_user_changelist' %}" title="Staff accounts">
+      <svg class="i" aria-hidden="true"><use href="#i-people"></use></svg><span class="side__label">Staff accounts</span>
+    </a>
+    <a class="side__link side__link--manage" href="{% url 'admin:orders_shopsettings_changelist' %}" title="Settings">
+      <svg class="i" aria-hidden="true"><use href="#i-settings"></use></svg><span class="side__label">Settings</span>
+    </a>
+    {% endif %}
+  </nav>
+
+  <details class="side__me">
+    <summary>
+      <span class="avatar" aria-hidden="true">{{ staff_name|slice:":1"|upper }}</span>
+      <span class="side__who"><b>{{ staff_name }}</b><small>{{ role_line }}</small></span>
+      <svg class="i side__more" aria-hidden="true"><use href="#i-more"></use></svg>
+      <span class="visually-hidden">Account menu</span>
+    </summary>
+    <form class="side__menu" method="post" action="{% url 'staff-logout' %}">{% csrf_token %}
+      <button type="submit"><svg class="i" aria-hidden="true"><use href="#i-logout"></use></svg>Sign out</button>
+    </form>
+  </details>
+</aside>
+
+<div class="main">
+  <header class="top">
+    <div class="top__titles">
+      <h1>{% block heading %}{% endblock %}</h1>
+      <p>{% block subheading %}{% endblock %}</p>
+    </div>
+    <div class="top__tools">{% block tools %}{% endblock %}</div>
+    <div class="top__me">
+      {% if bell_count is not None %}
+      <a class="top__icon" href="{% url 'staff-orders-board' %}" aria-label="{{ bell_count }} new order{{ bell_count|pluralize }} to confirm" title="New orders to confirm">
+        <svg class="i" aria-hidden="true"><use href="#i-bell"></use></svg>
+        {% if bell_count %}<span class="top__badge" aria-hidden="true">{% if bell_count > 8 %}8+{% else %}{{ bell_count }}{% endif %}</span>{% endif %}
+      </a>
+      {% endif %}
+      {% if user.is_staff %}
+      <a class="top__icon" href="{% url 'admin:orders_shopsettings_changelist' %}" aria-label="Settings" title="Settings">
+        <svg class="i" aria-hidden="true"><use href="#i-gear"></use></svg>
+      </a>
+      {% endif %}
+      <span class="top__user">
+        <span class="avatar" aria-hidden="true">{{ staff_name|slice:":1"|upper }}</span>
+        <span class="top__who"><b>{{ staff_name }}</b><small>{{ role_line }}</small></span>
+      </span>
+      {# on phones the sidebar (with the account menu) is the bottom bar: sign out from here instead #}
+      <form class="top__out" method="post" action="{% url 'staff-logout' %}">{% csrf_token %}
+        <button class="top__icon" type="submit" title="Sign out" aria-label="Sign out"><svg class="i" aria-hidden="true"><use href="#i-logout"></use></svg></button>
+      </form>
+    </div>
+  </header>
+  <main id="main" class="content {% block content_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<div class="toast" data-toast role="status" hidden></div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

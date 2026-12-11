@@ -34,6 +34,41 @@ MANAGER_PERMISSIONS = [
 ]
 
 
+# The staff screens, in sidebar order, and who may open each. Someone with several roles sees
+# every screen any of their roles gives them; the first one listed is where they land.
+PAGES = [
+    # (url name,          label,        roles)
+    ('staff-dashboard',  'Dashboard',  {MANAGER}),
+    ('staff-orders-board', 'Orders',   {FRONT_OF_HOUSE, MANAGER}),
+    ('staff-new-order',  'New order',  {FRONT_OF_HOUSE, MANAGER}),
+    ('staff-kitchen',    'Kitchen',    {KITCHEN, MANAGER}),
+    ('staff-deliveries', 'Deliveries', {DRIVER, MANAGER}),
+    ('staff-history',    'All orders', {MANAGER}),
+]
+
+
+def pages_for(user):
+    """The url names of the screens this person may open, in sidebar order."""
+    roles = roles_of(user)
+    return [name for name, _, allowed in PAGES if roles & allowed]
+
+
+def may_open(user, page):
+    return page in pages_for(user)
+
+
+def sees_contact(user, order):
+    """May this person see the customer's phone number and address?
+
+    Front of house and managers deal with customers; drivers need them for the orders they take
+    out. The kitchen only needs what to cook.
+    """
+    roles = roles_of(user)
+    if roles & {FRONT_OF_HOUSE, MANAGER}:
+        return True
+    return DRIVER in roles and order.fulfilment == Order.Fulfilment.DELIVERY
+
+
 def roles_of(user):
     if not user.is_authenticated or not user.is_active:
         return set()

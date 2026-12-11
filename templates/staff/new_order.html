@@ -1,0 +1,111 @@
+{% extends "staff/shell.html" %}
+{% load static %}
+{% comment %} New order (/staff/new-order/): front of house takes a phone or walk-in order. The menu on the
+   left, the order being built on the right (on a phone, a panel that slides up), and the orders
+   already in progress along the top. The script is js/staff-pos.js; it posts to
+   /staff/api/orders/new/, which prices everything from the menu (orders/services.py).
+{% endcomment %}
+
+{% block title %}New order{% endblock %}
+{% block body_class %}pos-page{% endblock %}
+{% block body_data %}data-place-url="{% url 'staff-place' %}" data-orders-url="{% url 'staff-orders' %}" data-board-url="{% url 'staff-orders-board' %}" data-login-url="{% url 'staff-login' %}" data-delivery-fee="{{ delivery_fee }}"{% endblock %}
+{% block heading %}New order{% endblock %}
+{% block subheading %}Take an order on the phone or at the counter{% endblock %}
+
+{% block content_class %}content--pos{% endblock %}
+{% block content %}
+<div class="pos">
+  <section class="pos__menu" aria-label="Menu">
+    <div class="queue">
+      <h2 class="queue__title">In progress <b data-queue-n></b></h2>
+      <div class="queue__list" data-queue><p class="queue__empty">Loading…</p></div>
+      <a class="queue__all" href="{% url 'staff-orders-board' %}">Board <svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    </div>
+
+    <div class="pos__bar">
+      <div class="chips" role="group" aria-label="Show category" data-cats>
+        <button class="chip" type="button" aria-pressed="true" data-cat="">All</button>
+        {% for name in categories %}<button class="chip" type="button" aria-pressed="false" data-cat="{{ name }}">{{ name }}</button>{% endfor %}
+      </div>
+      <div class="find find--menu">
+        <svg class="i" aria-hidden="true"><use href="#i-search"></use></svg>
+        <label class="visually-hidden" for="m-find">Find a dish or drink</label>
+        <input id="m-find" type="search" placeholder="Find a dish or drink" autocomplete="off" data-menu-find>
+      </div>
+    </div>
+
+    <div class="pos__grid" data-grid></div>
+    <p class="pos__nomatch" data-menu-nomatch hidden>Nothing on the menu matches.</p>
+  </section>
+
+  <aside class="pos__cart" data-cart aria-labelledby="cart-h">
+    <form class="cart" data-form novalidate>
+      <div class="cart__head">
+        <h2 id="cart-h">This order</h2>
+        <button class="sbtn sbtn--ghost sbtn--sm" type="button" data-clear><svg class="i" aria-hidden="true"><use href="#i-trash"></use></svg>Clear</button>
+        <button class="icon-btn cart__close" type="button" data-cart-close aria-label="Back to the menu"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+
+      <div class="cart__scroll">
+        <fieldset class="seg">
+          <legend class="visually-hidden">How the order came in</legend>
+          <label><input type="radio" name="channel" value="walk_in" checked><span>Walk-in</span></label>
+          <label><input type="radio" name="channel" value="phone"><span>Phone</span></label>
+        </fieldset>
+        <fieldset class="seg" data-how>
+          <legend class="visually-hidden">Collection or delivery</legend>
+          <label><input type="radio" name="how" value="collection" checked><span>Collection</span></label>
+          <label><input type="radio" name="how" value="delivery" disabled><span>Delivery</span></label>
+        </fieldset>
+
+        <div class="cart__lines" data-lines></div>
+
+        <div class="cart__fields">
+          <div class="sfield">
+            <label for="o-name">Name <small data-name-hint>(optional)</small></label>
+            <input id="o-name" name="name" type="text" maxlength="80" autocomplete="off" autocapitalize="words">
+          </div>
+          <div class="sfield">
+            <label for="o-phone">Phone <small data-phone-hint>(optional)</small></label>
+            <input id="o-phone" name="phone" type="tel" maxlength="30" autocomplete="off" inputmode="tel">
+          </div>
+          <div class="sfield" data-address hidden>
+            <label for="o-address">Delivery address</label>
+            <textarea id="o-address" name="address" rows="2" maxlength="300"></textarea>
+          </div>
+          <div class="sfield sfield--half">
+            <label for="o-time">Wanted for <small>(blank: now)</small></label>
+            <input id="o-time" name="time" type="time">
+          </div>
+          <div class="sfield">
+            <label for="o-notes">Note for the kitchen <small>(optional)</small></label>
+            <textarea id="o-notes" name="notes" rows="2" maxlength="500" placeholder="Allergies, no onions, extra spicy…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="cart__foot">
+        <dl class="cart__totals">
+          <dt>Subtotal</dt><dd data-subtotal>$0.00</dd>
+          <dt data-fee-row hidden>Delivery</dt><dd data-fee-row hidden data-fee></dd>
+          <dt class="grand">Total</dt><dd class="grand" data-total>$0.00</dd>
+        </dl>
+        <p class="cart__error" data-error role="alert" hidden></p>
+        <button class="btn btn--fill cart__place" type="submit" data-place disabled>Place order</button>
+        <p class="cart__hint">Goes straight to the kitchen as Confirmed.</p>
+      </div>
+    </form>
+  </aside>
+
+  <button class="cart-fab" type="button" data-cart-open hidden>
+    <svg class="i" aria-hidden="true"><use href="#i-cart"></use></svg>
+    <span data-fab-text>View order</span>
+  </button>
+</div>
+{{ menu|json_script:"menu-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/staff-common.js' %}" defer></script>
+<script src="{% static 'js/staff-pos.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "staff/shell.html" %}
+{% load l10n static %}
+{% comment %}
+The manager's dashboard (/staff/dashboard/), numbers from staff/stats.py. Top row: today's
+orders by where they are, and the menu (sold-out dishes first). Then takings over the chosen
+period (the bar for now is highlighted with its figures; every bar shows its own on hover or
+keyboard focus, and there's a table version), the period's business figures, the latest
+changes to orders, and the best-selling dishes. The page settles in on each visit (the motion
+block at the end of the dashboard part of staff.css, and js/staff-dash.js counting the figures up).
+{% endcomment %}
+
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block subheading %}Welcome back, {{ staff_name }}!{% endblock %}
+
+{% block tools %}
+  <nav class="seg seg--links" aria-label="Period">
+    {% for key, label in periods %}<a href="?period={{ key }}"{% if key == period %} aria-current="page"{% endif %}>{{ label|cut:"Last " }}</a>{% endfor %}
+  </nav>
+{% endblock %}
+
+{% block content %}
+<div class="dash">
+
+  {% for card in pipeline.cards %}
+  <section class="stat stat--{{ card.key }}" aria-label="{{ card.label }}">
+    <div class="stat__top">
+      <h2 class="stat__title"><svg class="i" aria-hidden="true"><use href="#i-{{ card.icon }}"></use></svg>{{ card.label }}</h2>
+      <b class="stat__n">{{ card.n|stringformat:"02d" }}</b>
+    </div>
+    <div class="stat__sub"><span>Total {{ pipeline.total }} today</span><b>{{ card.pct }}%</b></div>
+    <div class="stat__bar" role="img" aria-label="{{ card.n }} of {{ pipeline.total }} orders today, {{ card.pct }}%">
+      <span style="width: {{ card.pct }}%"></span>
+    </div>
+  </section>
+  {% endfor %}
+
+  <section class="card dash__menu" aria-labelledby="menu-h">
+    <header class="card__head">
+      <h2 id="menu-h">Menu</h2>
+      {% if user.is_staff %}<a class="round-btn" href="{% url 'admin:menu_menuitem_changelist' %}" aria-label="Edit the menu"><svg class="i" aria-hidden="true"><use href="#i-arrow-ur"></use></svg></a>{% endif %}
+    </header>
+    {% if menu_tiles %}
+    <ul class="tiles">
+      {% for t in menu_tiles %}
+      <li class="tile-photo" style="--i: {{ forloop.counter0 }}">
+        <img src="{{ t.photo }}" alt="" loading="lazy" style="{{ t.style }}">
+        <span class="tile-photo__name">{{ t.name }}</span>
+        <span class="tile-photo__state tile-photo__state--{% if t.state == 'Sold out' %}out{% else %}ok{% endif %}">{{ t.state }}</span>
+        <span class="tile-photo__cat"><svg class="i" aria-hidden="true"><use href="#i-menu"></use></svg>{{ t.category }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="card__empty">Add photos to dishes in the menu to see them here.</p>{% endif %}
+  </section>
+
+  <section class="card dash__revenue" aria-labelledby="rev-h">
+    <header class="card__head">
+      <div>
+        <h2 id="rev-h">Total revenue</h2>
+        <p>Sales overview: ${{ chart.total|floatformat:"2g" }}{% if deltas.takings is not None %} <span class="delta {% if deltas.takings > 0 %}delta--up{% elif deltas.takings < 0 %}delta--down{% endif %}">{% if deltas.takings > 0 %}▲ +{% elif deltas.takings < 0 %}▼ {% endif %}{{ deltas.takings }}%</span> vs {{ compared_with }}{% endif %}</p>
+      </div>
+      <div class="card__tools">
+        <span class="chip-static"><svg class="i" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ period_short }}</span>
+        <a class="round-btn" href="{% url 'staff-history' %}?status=completed" aria-label="See completed orders"><svg class="i" aria-hidden="true"><use href="#i-arrow-ur"></use></svg></a>
+      </div>
+    </header>
+    <figure class="rev">
+      <div class="rev__y" aria-hidden="true">{% for t in chart.ticks %}<span>{{ t.label }}</span>{% endfor %}</div>
+      <div class="rev__plot">
+        <div class="rev__grid" aria-hidden="true">{% for t in chart.ticks %}<i></i>{% endfor %}</div>
+        <div class="rev__bars" style="--n: {{ chart.bars|length }}">
+          {% for bar in chart.bars %}
+          <div class="rbar{% if bar.current %} rbar--current{% endif %}{% if not bar.takings %} rbar--zero{% endif %}" style="--h: {{ bar.pct|unlocalize }}%; --i: {{ forloop.counter0 }}" tabindex="0"
+               aria-label="{{ bar.label }}: ${{ bar.takings|floatformat:2 }}, {{ bar.items }} item{{ bar.items|pluralize }} in {{ bar.orders }} order{{ bar.orders|pluralize }}">
+            <span class="rbar__fill"></span>
+            <span class="rbar__tip" aria-hidden="true"><b>${{ bar.takings|floatformat:"2g" }}</b><small>{{ bar.items }} item{{ bar.items|pluralize }} · {{ bar.label }}</small></span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="rev__x" style="--n: {{ chart.bars|length }}" aria-hidden="true">
+        {% for bar in chart.bars %}<span{% if bar.current %} class="is-current"{% endif %}>{% if bar.show_label %}{{ bar.short }}{% endif %}</span>{% endfor %}
+      </div>
+      <details class="rev__table">
+        <summary>Show as a table</summary>
+        <table>
+          <thead><tr><th scope="col">{{ chart.by|capfirst }}</th><th scope="col">Orders</th><th scope="col">Items</th><th scope="col">Takings</th></tr></thead>
+          <tbody>{% for bar in chart.bars %}<tr><td>{{ bar.label }}</td><td>{{ bar.orders }}</td><td>{{ bar.items }}</td><td>${{ bar.takings|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </details>
+    </figure>
+  </section>
+
+  <section class="card dash__biz" aria-labelledby="biz-h">
+    <header class="card__head">
+      <h2 id="biz-h">Business data</h2>
+      <span class="chip-static"><svg class="i" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ period_short }}</span>
+    </header>
+    <div class="biz">
+      <a class="biz__card biz__card--blue" href="{% url 'staff-history' %}?period={{ period }}">
+        <span class="biz__label">Number of customers</span>
+        <span class="biz__value"><svg class="i" aria-hidden="true"><use href="#i-people"></use></svg>{{ figures.customers }}</span>
+        {% include "staff/_delta.html" with delta=deltas.customers %}
+        <span class="round-btn round-btn--sm" aria-hidden="true"><svg class="i"><use href="#i-arrow-ur"></use></svg></span>
+      </a>
+      <a class="biz__card biz__card--peach" href="{% url 'staff-history' %}?period={{ period }}">
+        <span class="biz__label">Total orders</span>
+        <span class="biz__value"><svg class="i" aria-hidden="true"><use href="#i-orders"></use></svg>{{ figures.orders }}</span>
+        {% include "staff/_delta.html" with delta=deltas.orders %}
+        <span class="round-btn round-btn--sm" aria-hidden="true"><svg class="i"><use href="#i-arrow-ur"></use></svg></span>
+      </a>
+      <a class="biz__card biz__card--mint" href="{% url 'staff-history' %}?period={{ period }}&amp;status=completed">
+        <span class="biz__label">Average order value</span>
+        <span class="biz__value"><svg class="i" aria-hidden="true"><use href="#i-wallet"></use></svg>{% if figures.average is not None %}${{ figures.average|floatformat:"2g" }}{% else %}–{% endif %}</span>
+        {% include "staff/_delta.html" with delta=deltas.average %}
+        <span class="round-btn round-btn--sm" aria-hidden="true"><svg class="i"><use href="#i-arrow-ur"></use></svg></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="card dash__recent" aria-labelledby="recent-h">
+    <header class="card__head">
+      <h2 id="recent-h">Recent activity</h2>
+      <a class="round-btn" href="{% url 'staff-history' %}" aria-label="See all orders"><svg class="i" aria-hidden="true"><use href="#i-arrow-ur"></use></svg></a>
+    </header>
+    {% if recent %}
+    <ul class="activity">
+      {% for e in recent %}
+      <li style="--i: {{ forloop.counter0 }}">
+        <span class="activity__photo">{% if e.photo %}<img src="{{ e.photo }}" alt="" width="52" height="52" loading="lazy">{% else %}<svg class="i" aria-hidden="true"><use href="#i-plate"></use></svg>{% endif %}</span>
+        <span class="activity__what">
+          <b>{{ e.what }}</b>
+          <span class="activity__meta">
+            <span>${{ e.total|floatformat:"2g" }}</span>
+            <span>#{{ e.number }}</span>
+            <span><svg class="i" aria-hidden="true"><use href="#i-clock"></use></svg>{% if e.status == 'new' %}{{ e.at|timesince }} ago{% else %}Wait {{ e.waited }} min{% endif %}</span>
+          </span>
+        </span>
+        <span class="spill spill--{{ e.status }}">{{ e.status_label }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="card__empty">No orders yet.</p>{% endif %}
+  </section>
+
+  <section class="card dash__top" aria-labelledby="top-h">
+    <header class="card__head">
+      <h2 id="top-h">Top dishes</h2>
+      <span class="chip-static"><svg class="i" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ period_short }}</span>
+    </header>
+    {% if top_dishes %}
+    <ol class="top-dishes">
+      {% for dish in top_dishes %}
+      <li style="--i: {{ forloop.counter0 }}">
+        <span class="top-dishes__photo">{% if dish.photo %}<img src="{{ dish.photo }}" alt="" width="48" height="40" loading="lazy">{% else %}<svg class="i" aria-hidden="true"><use href="#i-plate"></use></svg>{% endif %}</span>
+        <span class="top-dishes__name">{{ dish.name }}</span>
+        <b class="top-dishes__n" title="${{ dish.takings|floatformat:'2g' }}">{{ dish.sold }}</b>
+        <span class="top-dishes__bar" role="img" aria-label="{{ dish.sold }} sold, ${{ dish.takings|floatformat:2 }}"><span style="width: {{ dish.pct }}%"></span></span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="card__empty">Nothing sold yet {{ period_label|lower }}.</p>{% endif %}
+  </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/staff-dash.js' %}" defer></script>
+{% endblock %}

@@ -77,37 +77,105 @@ def place_order(data):
     else:
         fields['address'], lat, lng, acc, fee = '', None, None, None, Decimal('0')
 
-    wanted = data.get('time')
-    wanted_time = None
-    if isinstance(wanted, str) and re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', wanted):
-        wanted_time = time(int(wanted[:2]), int(wanted[3:]))
-
+    wanted_time = _wanted_time(data.get('time'))
     lines = _lines(data.get('items'))
 
     recent = Order.objects.filter(phone=fields['phone'], created_at__gte=timezone.now() - REPEAT_WINDOW).count()
     if recent >= REPEAT_LIMIT:
         raise OrderError('too_many_orders')
 
+    priced = _priced(lines, restaurant_only_ok=False)
+    return _save(priced, dict(
+        fulfilment=how, customer_name=fields['name'], phone=fields['phone'], address=fields['address'],
+        lat=lat, lng=lng, location_accuracy=acc, wanted_time=wanted_time, notes=fields['notes'], delivery_fee=fee))
+
+
+def place_staff_order(data, user):
+    """An order staff take on the phone or at the counter, from the "New order" screen.
+
+    data: {items: [{id, qty}], channel: phone | walk_in, how, name, phone, address, time, notes}
+
+    Unlike a customer's order it starts Confirmed (the person taking it has already checked it, so
+    it goes straight to the kitchen), the phone number is optional for walk-ins, items served in the
+    restaurant only can be sold to walk-ins, and there's no limit on orders per phone number.
+    """
+    if not isinstance(data, dict):
+        raise OrderError('bad_request')
+    channel, how = data.get('channel'), data.get('how')
+    if channel not in (Order.Channel.PHONE, Order.Channel.WALK_IN) or how not in Order.Fulfilment.values:
+        raise OrderError('bad_request')
+    if channel == Order.Channel.WALK_IN and how == Order.Fulfilment.DELIVERY:
+        raise OrderError('bad_request')  # someone at the counter takes their food with them
+
+    fields = {key: _text(data.get(key)) for key in LIMITS}
+    if any(len(fields[key]) > limit for key, limit in LIMITS.items()):
+        raise OrderError('too_long')
+    if channel == Order.Channel.PHONE:
+        if not fields['name']:
+            raise OrderError('missing_name')
+        if len(digits(fields['phone'])) < 5:
+            raise OrderError('missing_phone')
+    else:
+        fields['name'] = fields['name'] or 'Walk-in'
+        if fields['phone'] and len(digits(fields['phone'])) < 5:
+            raise OrderError('missing_phone')  # a phone number given, but not a real one
+
+    if how == Order.Fulfilment.DELIVERY:
+        if not fields['address']:
+            raise OrderError('missing_address')
+        fee = ShopSettings.load().delivery_fee
+    else:
+        fields['address'], fee = '', Decimal('0')
+
+    priced = _priced(_lines(data.get('items')), restaurant_only_ok=channel == Order.Channel.WALK_IN)
+    return _save(priced, dict(
+        fulfilment=how, channel=channel, customer_name=fields['name'], phone=fields['phone'],
+        address=fields['address'], wanted_time=_wanted_time(data.get('time')), notes=fields['notes'],
+        delivery_fee=fee), taken_by=user)
+
+
+def _wanted_time(value):
+    """"19:30" -> time(19, 30); anything else -> None (as soon as possible)."""
+    if isinstance(value, str) and re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', value):
+        return time(int(value[:2]), int(value[3:]))
+    return None
+
+
+def _priced(lines, restaurant_only_ok):
+    """[(menu item, quantity)] for {slug: quantity}, checking each item can be ordered.
+
+    restaurant_only_ok: items in categories not ordered online ("served in the restaurant only")
+    may be sold too. They still have to be on the menu and not sold out.
+    """
     menu = MenuItem.objects.select_related('category').in_bulk(list(lines), field_name='slug')
     priced = []
     for slug, qty in lines.items():
         item = menu.get(slug)
-        if item is None or not item.on_menu or not item.can_order:
+        if item is None or not item.on_menu or not item.available:
+            raise OrderError('unknown_item')
+        if not item.category.online_ordering and not restaurant_only_ok:
             raise OrderError('unknown_item')
         if not 1 <= qty <= MAX_QTY:
             raise OrderError('bad_quantity')
         priced.append((item, qty))
+    return priced
 
+
+def _save(priced, fields, taken_by=None):
+    """Save the order, its lines (with today's names and prices) and its first stage(s)."""
     subtotal = sum((item.price * qty for item, qty in priced), Decimal('0'))
+    status = Order.Status.NEW if taken_by is None else Order.Status.CONFIRMED
     with transaction.atomic():
-        order = Order.objects.create(
-            fulfilment=how, customer_name=fields['name'], phone=fields['phone'], address=fields['address'],
-            lat=lat, lng=lng, location_accuracy=acc, wanted_time=wanted_time, notes=fields['notes'],
-            subtotal=subtotal, delivery_fee=fee, total=subtotal + fee)
+        order = Order.objects.create(status=status, subtotal=subtotal, total=subtotal + fields['delivery_fee'], **fields)
         order.items.bulk_create([
             order.items.model(order=order, menu_item=item, name=item.name, unit_price=item.price, qty=qty)
             for item, qty in priced])
-        OrderEvent.objects.create(order=order, status=Order.Status.NEW)
+        if taken_by is None:
+            OrderEvent.objects.create(order=order, status=Order.Status.NEW)
+        else:
+            name = taken_by.get_full_name() or taken_by.get_username()
+            OrderEvent.objects.create(order=order, status=Order.Status.NEW, by=taken_by, by_name=name)
+            OrderEvent.objects.create(order=order, status=Order.Status.CONFIRMED, by=taken_by, by_name=name)
     return order
 
 
